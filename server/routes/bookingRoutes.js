@@ -19,7 +19,7 @@ function handleDbError(res, error, fallback) {
 async function resolveTenant(slug) {
   const clean = String(slug || process.env.DEFAULT_TENANT_SLUG || '').trim().toLowerCase();
   if (!clean) return null;
-  const tenants = await dbRequest(`tenants?slug=eq.${encodeURIComponent(clean)}&subscription_status=in.(trialing,active)&select=id,slug&limit=1`);
+  const tenants = await dbRequest(`tenants?slug=eq.${encodeURIComponent(clean)}&subscription_status=eq.active&select=id,slug&limit=1`);
   if (!tenants.length) return null;
   const branches = await dbRequest(`branches?tenant_id=eq.${tenants[0].id}&is_active=eq.true&select=id&order=created_at.asc&limit=1`);
   return branches.length ? { ...tenants[0], branchId: branches[0].id } : null;
