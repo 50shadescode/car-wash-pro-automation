@@ -39,7 +39,7 @@ const CustomerPortal = () => {
 
   // Helper to check if current step is valid
   const isStepValid = () => {
-    if (step === 1) return bookingData.customerName.trim() && bookingData.licensePlate.trim() && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(bookingData.email) && /^(?:\\+?254|0)\\d{9}$/.test(bookingData.phone.replace(/[\\s-]/g, ''));
+    if (step === 1) return bookingData.customerName.trim() && bookingData.licensePlate.trim() && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(bookingData.email) && /^(?:\+?254|0)\d{9}$/.test(bookingData.phone.replace(/[\s-]/g, ''));
     if (step === 2) return bookingData.vehicleType;
     if (step === 3) return bookingData.service;
     if (step === 4) return bookingData.date >= new Date().toISOString().slice(0, 10) && bookingData.time;
