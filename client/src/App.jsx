@@ -5,7 +5,7 @@ import LandingPage from './pages/LandingPage';
 import CustomerPortal from './pages/CustomerPortal';
 import StaffDashboard from './pages/StaffDashboard';
 import AdminDashboard from './pages/AdminDashboard';
-import CCTVSimulator from './pages/CCTVSimulator';
+import CctvPlanGate from './pages/CctvPlanGate';
 import LoginPage from './LoginPage';
 import SignupPage from './SignupPage';
 import PlatformDashboard from './pages/PlatformDashboard';
@@ -49,7 +49,7 @@ function AppShell() {
       <Route path="/signup" element={<SignupPage/>}/>
       <Route path="/platform" element={userRole === "platform_admin" ? <PlatformDashboard/> : <Navigate to="/login" replace/>}/>
       <Route path="/staff" element={['staff','admin','owner'].includes(userRole) ? <StaffDashboard/> : <Navigate to="/login" replace/>}/>
-      <Route path="/simulator" element={['staff','admin','owner'].includes(userRole) ? <CCTVSimulator/> : <Navigate to="/login" replace/>}/>
+      <Route path="/simulator" element={['staff','admin','owner'].includes(userRole) ? <CctvPlanGate/> : <Navigate to="/login" replace/>}/>
       <Route path="/admin" element={['admin','owner'].includes(userRole) ? <AdminDashboard/> : <Navigate to="/login" replace/>}/>
       <Route path="*" element={<Navigate to="/" replace/>}/>
     </Routes>
