@@ -4,6 +4,7 @@ const cors = require('cors');
 const { assertSupabaseConfig, dbRequest } = require('./lib/supabase');
 const authRoutes = require('./routes/authRoutes');
 const bookingRoutes = require('./routes/bookingRoutes');
+const platformRoutes = require('./routes/platformRoutes');
 const app = express();
 app.disable('x-powered-by');
 app.use((req,res,next) => {
@@ -23,12 +24,13 @@ app.use('/api/auth/login',(req,res,next)=>{
 });
 app.use('/api/auth',authRoutes);
 app.use('/api/bookings',bookingRoutes);
+app.use('/api/platform',platformRoutes);
 app.get('/api/health',async(req,res)=>{
   try { assertSupabaseConfig(); await dbRequest('bookings?select=id&limit=1'); return res.json({status:'ok',database:'supabase-connected'}); }
   catch(error) { return res.status(503).json({status:'error',database:'supabase-unavailable',message:error.message}); }
 });
 app.use((err,req,res,next)=>{console.error(err.message);res.status(err.status||500).json({msg:'Unexpected server error.'});});
 const PORT=process.env.PORT||5000;
-function start(){assertSupabaseConfig();app.listen(PORT,()=>console.log(`Car Wash Pro API listening on port ${PORT}`));}
+function start(){assertSupabaseConfig();app.listen(PORT,()=>console.log(`AquaDrive API listening on port ${PORT}`));}
 if(require.main===module){try{start();}catch(error){console.error('Startup failed:',error.message);process.exit(1);}}
 module.exports=app;

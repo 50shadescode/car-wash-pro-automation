@@ -11,6 +11,7 @@ const StaffDashboard = () => {
   const [timer, setTimer] = useState(0);
   const [isTiming, setIsTiming] = useState(false);
   const [staffName, setStaffName] = useState("Staff Member");
+  const [services, setServices] = useState([]);
   
   const [showWalkInModal, setShowWalkInModal] = useState(false);
   const [selectedJob, setSelectedJob] = useState(null);
@@ -19,13 +20,15 @@ const StaffDashboard = () => {
     email: '',
     licensePlate: '',
     phone: '',
-    service: 'Basic Wash',
+    service: '',
     vehicleType: 'Sedan',
-    totalPrice: 800,
+    totalPrice: 0,
     status: 'pending',
     date: new Date().toISOString().split('T')[0],
     time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
   });
+
+  useEffect(() => { api.get('/bookings/services', { params: { tenant: localStorage.getItem('tenantSlug') || '' } }).then(({data}) => setServices(data.services || [])).catch(err => console.error('Unable to load workspace services:', err)); }, []);
 
   // 🔄 Wrapped in useCallback to prevent unnecessary re-renders during polling
   const fetchBookings = useCallback(async (isAutoRefresh = false) => {
@@ -69,17 +72,17 @@ const StaffDashboard = () => {
   }, [isTiming]);
 
   const handleServiceChange = (serviceName) => {
-    let price = 800;
-    if (serviceName === 'Executive Wash') price = 1500;
-    if (serviceName === 'Full Detail') price = 3000;
-    setWalkInData({ ...walkInData, service: serviceName, totalPrice: price });
+    const service = services.find(item => item.name === serviceName);
+    setWalkInData(current => ({ ...current, service: service?.name || '', totalPrice: service?.price_kes || 0 }));
   };
 
   const submitWalkIn = async (e) => {
     e.preventDefault();
     try {
       const token = localStorage.getItem('token');
-      await api.post('/bookings', walkInData);
+      if (!services.some(service => service.name === walkInData.service)) throw new Error('Select an available service first.');
+      const now = new Date(); const hour = now.getHours(); const time = String(hour % 12 || 12).padStart(2, '0') + ':00 ' + (hour >= 12 ? 'PM' : 'AM');
+      await api.post('/bookings', { ...walkInData, time, tenantSlug: localStorage.getItem('tenantSlug') });
       setShowWalkInModal(false);
       fetchBookings();
     } catch (err) {
@@ -240,9 +243,7 @@ const StaffDashboard = () => {
                     <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Service</label>
                     <select className="w-full bg-slate-900 border border-slate-700 p-4 rounded-2xl focus:outline-none focus:border-blue-500"
                       onChange={(e) => handleServiceChange(e.target.value)}>
-                      <option>Basic Wash</option>
-                      <option>Executive Wash</option>
-                      <option>Full Detail</option>
+                      {services.map(service => <option key={service.id} value={service.name}>{service.name} · KSh {service.price_kes}</option>)}
                     </select>
                   </div>
                 </div>

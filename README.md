@@ -1,98 +1,128 @@
-# CarWash Pro
+# AquaDrive
 
-A React + Express application for customer wash bookings, staff queue management, administrator oversight and a simulated licence-plate check-in workflow. Supabase provides PostgreSQL storage and managed staff authentication.
+AquaDrive is a multi-tenant SaaS platform for car wash businesses. **Each car wash is one tenant.** AquaDrive platform administrators manage the registered car washes and their subscriptions; each car wash owner manages only their own team, branches, bookings and wash operations.
 
-## Current capabilities
+## Subscription packages
 
-- Public multi-step booking form for customer, vehicle, service and appointment details.
-- Server-side service pricing and validation (KES 800 / 1,500 / 3,000).
-- Supabase Auth for staff/admin login and refreshable sessions.
-- PostgreSQL profiles and booking records hosted by Supabase.
-- Role-protected staff queue, manual CCTV plate check-in, booking status updates and admin booking management.
-- Booking lifecycle: pending → arrived → in-progress → completed; pending/arrived bookings may also be cancelled.
-- Admin revenue counts only records marked paid; payment integration is not yet active.
-- CI checks backend syntax and creates a frontend production build.
+There are exactly two subscription packages, charged monthly:
 
-## Technology
+| Package | Monthly price | Entitlements |
+|---|---:|---|
+| Standard | KSh 1,500 | Dedicated workspace, customer bookings, vehicle check-in, wash queue, staff accounts and operating reports |
+| Professional | KSh 2,500 | Everything in Standard plus CCTV capture entitlement |
 
-- Client: React 19, Vite, React Router, Axios, Tailwind CSS 4, Lucide.
+The Professional package is the only package that includes CCTV capture. The platform administrator assigns or changes a car wash's package. A new registration is created as `pending_payment`; platform staff must verify payment and activate the subscription before the car wash can use protected operational APIs. The current activation action is administrative, not a verified payment callback.
+
+## Roles and boundaries
+
+- `platform_admin`: AquaDrive operator. Has no tenant ID. Can list all car washes, assign either package, activate/suspend subscriptions and archive a business.
+- `owner`: business owner, attached to exactly one car wash tenant.
+- `admin`: manager inside one car wash tenant.
+- `staff`: employee inside one car wash tenant.
+
+A car wash tenant is the data boundary. Branches, profiles, tenant services, bookings and subscription history reference that tenant. Tenant API operations use the authenticated profile's tenant ID. Platform APIs are restricted to the `platform_admin` role.
+
+Archiving a car wash is a soft-delete operation. It prevents normal access while retaining operational records for audit and recovery. It does not hard-delete customer or financial history.
+
+## Stack
+
+- Frontend: React 19, Vite, React Router, Axios, Tailwind CSS 4 and Lucide.
 - API: Node.js 22+, Express 5.
-- Database: Supabase PostgreSQL.
-- Authentication: Supabase Auth.
-- Database access: Supabase REST API through the Express server.
-
-MongoDB, Mongoose, application-managed password hashes and custom JWT signing have been removed.
+- Identity and database: Supabase Auth and PostgreSQL.
+- API database access: Supabase REST API from the Express server.
 
 ## Supabase setup
 
-1. Create a Supabase project.
-2. Open **SQL Editor** and run the complete migration in `supabase/migrations/202612270001_initial_schema.sql`.
-3. In **Project Settings → API**, copy the Project URL, anon/public key and service-role key.
-4. Create `server/.env` from `server/.env.example` and set:
-   - `SUPABASE_URL`: your project URL.
-   - `SUPABASE_ANON_KEY`: your project's anon/public key.
-   - `SUPABASE_SERVICE_ROLE_KEY`: your project's service-role key. Keep this secret on the server only; never put it in frontend variables or commit it.
-   - `CLIENT_ORIGIN`: the exact frontend origin, normally `http://localhost:5173`.
-   - `ADMIN_EMAIL` and `ADMIN_PASSWORD`: the first administrator's credentials (minimum 10 characters).
-5. Create the first administrator from the server folder:
+Apply migrations in order:
+
+1. `supabase/migrations/202612270001_initial_schema.sql`
+2. `supabase/migrations/202612270002_aquadrive_multitenant.sql`
+3. `supabase/migrations/202612270003_aquadrive_platform_subscriptions.sql`
+
+Set these values in the backend runtime environment (not in browser-exposed Vite variables):
+
+- `SUPABASE_URL`
+- `SUPABASE_ANON_KEY`
+- `SUPABASE_SERVICE_ROLE_KEY`
+- `CLIENT_ORIGIN`
+- Optional `PORT`
+
+Keep the service-role key exclusively on the server. Never commit it or expose it to the browser.
+
+## Bootstrap the AquaDrive platform administrator
+
+Set `PLATFORM_ADMIN_NAME`, `PLATFORM_ADMIN_EMAIL` and a unique `PLATFORM_ADMIN_PASSWORD` (at least 14 characters) in `server/.env`, then run:
 
 ```bash
 cd server
 npm ci
-node seedAdmin.js
+node createPlatformAdmin.js
 ```
 
-6. To create a staff account, set `STAFF_NAME`, `STAFF_EMAIL` and `STAFF_PASSWORD` in `server/.env`, then run:
+This creates a Supabase Auth user and a `platform_admin` profile with `tenant_id = null`. Use a dedicated email; do not promote a car wash owner's account.
+
+## Run locally
+
+Backend:
 
 ```bash
-node createStaff.js
+cd server
+npm ci
+npm run dev
 ```
 
-7. Start the API and frontend in separate terminals:
+Frontend in another terminal:
 
 ```bash
-# Terminal 1
-cd server && npm run dev
-
-# Terminal 2
-cd client && npm ci && npm run dev
+cd client
+npm ci
+npm run dev
 ```
 
-Open `http://localhost:5173`. API health is available at `http://localhost:5000/api/health`.
+Open `http://localhost:5173`. API health is `http://localhost:5000/api/health`.
 
-## Security model
+## Register a car wash
 
-- Browser traffic goes through the Express API. The service-role key is only used by the server.
-- Row Level Security is enabled on `profiles` and `bookings`; there are no public table policies. The Express API performs role checks before privileged operations.
-- Supabase Auth verifies credentials and issues access/refresh tokens. The client refreshes sessions when an access token expires.
-- Staff/admin profiles are separate from Supabase's managed `auth.users` records. The profile role is checked on each protected API request.
-- Never commit `.env`, service-role keys, customer data or production credentials.
-- Use HTTPS, backups, monitoring and production-grade rate limiting before launch.
+From the AquaDrive landing page, select **Get started**, enter the car wash and owner details, then select Standard or Professional. The API creates:
 
-## Main API routes
+- Supabase Auth owner identity and tenant-linked owner profile.
+- A tenant record with a unique booking slug and selected package.
+- A main branch.
+- A starter wash-service catalogue.
+- A pending subscription record (the platform administrator must activate after payment verification).
 
-| Method | Route | Access | Purpose |
-|---|---|---|---|
-| POST | `/api/auth/login` | Public | Supabase staff/admin login |
-| POST | `/api/auth/refresh` | Public | Refresh Supabase session |
-| GET | `/api/auth/me` | Authenticated | Current staff profile |
-| GET | `/api/auth/users` | Admin | List staff profiles |
-| POST | `/api/auth/register` | Admin | Create a staff account |
-| POST | `/api/bookings` | Public | Create customer booking |
-| GET | `/api/bookings` | Staff/admin | List bookings |
-| GET | `/api/bookings/scan/:plate` | Staff/admin | Simulated plate check-in |
-| PUT | `/api/bookings/:id` | Staff/admin | Validated status transition |
-| DELETE | `/api/bookings/:id` | Admin | Delete booking |
+After activation, the business team signs in. Public booking pages use `/customer?tenant=<workspace-slug>`.
 
-## Important limitations / migration notes
+## Platform administration API
 
-- The Supabase migration creates a new schema; it does not automatically transfer any existing MongoDB records. Export and import existing records separately if the old MongoDB database contains bookings or staff accounts you need to retain.
-- Existing MongoDB passwords cannot be copied as usable Supabase Auth passwords. Staff/admin accounts must be recreated or users must complete a secure password-reset/invitation flow.
-- CCTV remains a manual plate-entry simulator, not a live camera or automatic number-plate recognition integration.
-- M-Pesa is not integrated. New bookings remain payment pending; the interface must not be treated as proof of payment.
-- Dashboard refresh uses polling, not realtime subscriptions.
-- CI is not a substitute for testing against your own Supabase project. Verify login, roles, bookings, updates, deletion and session refresh before production.
+All endpoints below require a valid platform administrator access token:
 
-## Development workflow
+- `GET /api/platform/overview` — car wash directory, package catalog and subscription summary.
+- `PATCH /api/platform/car-washes/:id/package` with `{"packageCode":"standard"}` or `{"packageCode":"professional"}`.
+- `PATCH /api/platform/car-washes/:id/status` with `{"status":"active"}`, `{"status":"suspended"}`, `{"status":"past_due"}` or `{"status":"cancelled"}`.
+- `POST /api/platform/car-washes/:id/archive` with `{"confirmName":"Exact Car Wash Name"}`.
 
-Work on feature branches and open pull requests into `main`. CI runs backend syntax checks and a frontend production build. Add automated API integration tests, browser end-to-end tests, payment provider verification and a real camera/LPR integration before production.
+The catalog is constrained to two package codes and prices in the database. The Professional plan sets `cctv_capture_enabled=true`; Standard sets it false. The frontend checks this entitlement before showing the CCTV capture workspace.
+
+## Tenant operations
+
+- `profiles` maps each Supabase Auth identity to a tenant and role.
+- `branches` stores locations within a car wash.
+- `tenant_services` stores a tenant's active wash names, prices and durations.
+- `bookings` carries tenant and branch IDs.
+- Booking listing, check-in, updates and deletion are filtered by the authenticated tenant.
+- Public booking resolves an active tenant slug and uses that tenant's configured service price.
+- Protected tenant requests verify the subscription is active. Pending, suspended and cancelled businesses cannot use the protected operational API.
+
+## Important production gaps
+
+- **Payment processing is not integrated.** Do not treat manual activation as payment verification. Add M-Pesa STK Push, callback signature/validation, idempotent transaction records, reconciliation and automated renewals before production billing.
+- **CCTV hardware integration is not complete.** Professional currently grants the entitlement and gates the CCTV workspace. Actual camera/NVR connection, secure stream access, image storage/retention, camera health and automated number-plate recognition require a compatible hardware integration.
+- Supabase service-role calls bypass RLS. Current tenant isolation depends on API authorization and tenant filters. Add tenant-claim-aware RLS policies and automated cross-tenant isolation tests before production.
+- The platform administrator dashboard supports package assignment and subscription status control. Add audit logging for every administrative change.
+- Staff dashboard currently polls the API; Supabase Realtime subscriptions are not enabled.
+- Verify migrations, platform admin bootstrap, signup, payment activation, tenant A/B isolation, role access and backup/restore against the target Supabase project before launch.
+
+## Security
+
+Never put the Supabase service-role key in `VITE_*` variables. Use HTTPS in production, secure secret storage, strong unique administrator credentials, database backups, audit trails, rate limiting and tenant isolation tests.
