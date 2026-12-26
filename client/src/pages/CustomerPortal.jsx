@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import api from '../api';
 import { Car, Truck, Bike, ChevronRight, ChevronLeft, CheckCircle, Star, Calendar, Clock, CreditCard, Smartphone, User, Mail, Hash } from 'lucide-react';
 
-const CustomerPortal = () => {\n  const tenantSlug = new URLSearchParams(window.location.search).get('tenant') || import.meta.env.VITE_DEFAULT_TENANT_SLUG || '';
+const CustomerPortal = () => {
+  const tenantSlug = new URLSearchParams(window.location.search).get('tenant') || import.meta.env.VITE_DEFAULT_TENANT_SLUG || '';
   const [step, setStep] = useState(1);
   const [isProcessing, setIsProcessing] = useState(false);
   const [bookingData, setBookingData] = useState({
