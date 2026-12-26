@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import api from '../api';
 import { Car, Truck, Bike, ChevronRight, ChevronLeft, CheckCircle, Star, Calendar, Clock, CreditCard, Smartphone, User, Mail, Hash } from 'lucide-react';
 
-const CustomerPortal = () => {
+const CustomerPortal = () => {\n  const tenantSlug = new URLSearchParams(window.location.search).get('tenant') || import.meta.env.VITE_DEFAULT_TENANT_SLUG || '';
   const [step, setStep] = useState(1);
   const [isProcessing, setIsProcessing] = useState(false);
   const [bookingData, setBookingData] = useState({
@@ -56,7 +56,7 @@ const CustomerPortal = () => {
 
     setIsProcessing(true);
     try {
-      await api.post('/bookings', bookingData);
+      await api.post('/bookings', { ...bookingData, tenantSlug });
       
       setTimeout(() => {
         setIsProcessing(false);
@@ -74,7 +74,7 @@ const CustomerPortal = () => {
       <div className="max-w-4xl mx-auto">
         <div className="mb-8">
           <h1 className="text-3xl font-black text-slate-800">Book Your Wash</h1>
-          <p className="text-slate-500">Premium care for your vehicle, automated by CarWash Pro.</p>
+          <p className="text-slate-500">Premium care for your vehicle, managed with AquaDrive.</p>
         </div>
 
         {/* Progress Tracker */}
