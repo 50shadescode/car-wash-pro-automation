@@ -1,45 +1,29 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
-const User = require('./models/User'); // Ensure this path is correct
-const dotenv = require('dotenv');
+const User = require('./models/User');
+require('dotenv').config();
 
-dotenv.config();
-
-const seedAdmin = async () => {
+async function seedAdmin() {
   try {
-    // 1. Connect to your Atlas Cluster
-    await mongoose.connect(process.env.MONGO_URI);
-    console.log("Connected to DB for seeding...");
-
-    // 2. Check if an admin already exists to avoid duplicates
-    const existingAdmin = await User.findOne({ email: 'admin@carwash.com' });
-    if (existingAdmin) {
-      console.log("Admin already exists! You can use admin@carwash.com to log in.");
-      process.exit();
+    const name = process.env.ADMIN_NAME || 'System Administrator';
+    const email = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+    const password = process.env.ADMIN_PASSWORD || '';
+    if (!process.env.MONGO_URI || !email || password.length < 10) {
+      throw new Error('Set MONGO_URI, ADMIN_EMAIL and a unique ADMIN_PASSWORD (at least 10 characters) in server/.env.');
     }
-
-    // 3. Hash the password (Security Best Practice)
-    const salt = await bcrypt.genSalt(10);
-    const hashedPassword = await bcrypt.hash('Admin123!', salt);
-
-    // 4. Create the Admin Object
-    const admin = new User({
-      name: 'System Administrator',
-      email: 'admin@carwash.com',
-      password: hashedPassword,
-      role: 'admin'
-    });
-
-    // 5. Save to the Cloud
-    await admin.save();
-    console.log("🚀 Success: Admin User created!");
-    console.log("Email: admin@carwash.com | Password: Admin123!");
-    
-    process.exit();
-  } catch (err) {
-    console.error("❌ Seeding Error:", err.message);
-    process.exit(1);
+    await mongoose.connect(process.env.MONGO_URI);
+    const existing = await User.findOne({ email });
+    if (existing) {
+      console.log('An account with this admin email already exists. No changes made.');
+      return;
+    }
+    const user = await User.create({ name, email, password: await bcrypt.hash(password, 12), role: 'admin' });
+    console.log(`Admin account created: ${user.email}`);
+  } catch (error) {
+    console.error('Admin setup failed:', error.message);
+    process.exitCode = 1;
+  } finally {
+    await mongoose.disconnect().catch(() => {});
   }
-};
-
+}
 seedAdmin();
