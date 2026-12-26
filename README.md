@@ -37,7 +37,7 @@ Apply migrations in order:
 
 1. `supabase/migrations/202612270001_initial_schema.sql`
 2. `supabase/migrations/202612270002_aquadrive_multitenant.sql`
-3. `supabase/migrations/202612270003_aquadrive_platform_subscriptions.sql`
+3. `supabase/migrations/202612270003_aquadrive_platform_subscriptions.sql`\n4. `supabase/migrations/202612270004_public_car_wash_discovery.sql`
 
 Set these values in the backend runtime environment (not in browser-exposed Vite variables):
 
@@ -91,9 +91,9 @@ From the AquaDrive landing page, select **Get started**, enter the car wash and 
 - A starter wash-service catalogue.
 - A pending subscription record (the platform administrator must activate after payment verification).
 
-After activation, the business team signs in. Public booking pages use `/customer?tenant=<workspace-slug>`.
+After activation, the business team signs in, configures its branch location and service catalogue, and becomes discoverable at `/discover`. Customers can search by car wash name, town or neighbourhood, allow browser location to find nearby businesses, compare actual service prices, view the selected branch on an OpenStreetMap map, open Google Maps directions and book directly through `/customer?tenant=<workspace-slug>`.\n\nCar wash owners and managers can save the main branch address, town, latitude and longitude in the Admin Command Center. Use the device location button or enter the map coordinates manually. The directory lists active subscriptions with an active branch and at least one active service. Location-aware search sorts by distance and applies the selected radius when coordinates are available. Businesses without coordinates remain searchable by name or town but cannot show a precise map pin.
 
-## Platform administration API
+## Public customer discovery\n\n- `GET /api/discovery/car-washes?q=<name-or-area>&lat=<latitude>&lng=<longitude>&radius=25` — public directory, actual active services, starting price and nearest branch distance.\n- `GET /api/bookings/services?tenant=<workspace-slug>` — the selected car wash's active service menu and main branch location.\n- `GET /api/discovery/my-branch` — authenticated owner/manager branch location.\n- `PATCH /api/discovery/my-branch` — authenticated owner/manager update of address, city, latitude and longitude.\n- Browser location is requested only after the customer taps **Use my location**. The map uses OpenStreetMap tiles and Google Maps directions links; no Google Maps API key is required.\n\n## Platform administration API
 
 All endpoints below require a valid platform administrator access token:
 
