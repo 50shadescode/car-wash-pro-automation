@@ -28,7 +28,7 @@ exports.login = async (req, res) => {
     if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password) return res.status(400).json({ msg: 'Email and password are required.' });
     const session = await authRequest('token?grant_type=password', { method: 'POST', body: { email: email.trim().toLowerCase(), password } });
     const profile = await profileFor(session.user);
-    if (!profile || !['admin', 'staff'].includes(profile.role)) return res.status(403).json({ msg: 'This account is not authorised for staff access.' });
+    if (!profile || !['platform_admin','owner','admin','staff'].includes(profile.role)) return res.status(403).json({ msg: 'This account is not authorised for AquaDrive access.' });
     return res.json({ token: session.access_token, refreshToken: session.refresh_token, expiresIn: session.expires_in, user: publicUser(profile) });
   } catch (error) {
     if (error.status === 400 || error.status === 401) return res.status(401).json({ msg: 'Invalid email or password.' });
@@ -52,14 +52,15 @@ exports.createWorkspace = async (req, res) => {
   let authUserId;
   let tenantId;
   try {
-    const { name, ownerName, email, password, phone } = req.body || {};
+    const { name, ownerName, email, password, phone, packageCode = 'standard' } = req.body || {};
+    if (!['standard','professional'].includes(packageCode)) return res.status(400).json({ msg: 'Choose Standard or Professional.' });
     if (![name, ownerName, email, password].every(v => typeof v === 'string' && v.trim())) return res.status(400).json({ msg: 'Business name, owner name, email and password are required.' });
     if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email.trim())) return res.status(400).json({ msg: 'Enter a valid email address.' });
     if (password.length < 10) return res.status(400).json({ msg: 'Password must be at least 10 characters.' });
     const slug = name.trim().toLowerCase().normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) + '-' + require('crypto').randomBytes(3).toString('hex');
     const created = await authRequest('admin/users', { method: 'POST', admin: true, body: { email: email.trim().toLowerCase(), password, email_confirm: true, user_metadata: { name: ownerName.trim() } } });
     authUserId = created.id;
-    const tenants = await dbRequest('tenants', { method: 'POST', body: { name: name.trim(), slug, owner_email: email.trim().toLowerCase(), phone: typeof phone === 'string' ? phone.trim() : null } });
+    const tenants = await dbRequest('tenants', { method: 'POST', body: { name: name.trim(), slug, owner_email: email.trim().toLowerCase(), phone: typeof phone === 'string' ? phone.trim() : null, package_code: packageCode, subscription_status: 'pending_payment' } });
     tenantId = tenants[0].id;
     const branches = await dbRequest('branches', { method: 'POST', body: { tenant_id: tenantId, name: 'Main Branch', code: 'MAIN' } });
     await dbRequest('tenant_services', { method: 'POST', body: [
@@ -69,7 +70,7 @@ exports.createWorkspace = async (req, res) => {
     ] });
     const profiles = await dbRequest('profiles', { method: 'POST', body: { id: authUserId, name: ownerName.trim(), email: email.trim().toLowerCase(), role: 'owner', tenant_id: tenantId } });
     const session = await authRequest('token?grant_type=password', { method: 'POST', body: { email: email.trim().toLowerCase(), password } });
-    return res.status(201).json({ msg: 'AquaDrive workspace created.', tenant: { id: tenantId, name: name.trim(), slug, branchId: branches[0].id }, token: session.access_token, refreshToken: session.refresh_token, expiresIn: session.expires_in, user: publicUser(profiles[0]) });
+    return res.status(201).json({ msg: 'AquaDrive car wash registered. Activate the subscription to begin operations.', tenant: { id: tenantId, name: name.trim(), slug, branchId: branches[0].id }, token: session.access_token, refreshToken: session.refresh_token, expiresIn: session.expires_in, user: publicUser(profiles[0]) });
   } catch (error) {
     if (tenantId) { try { await dbRequest(`tenants?id=eq.${tenantId}`, { method: 'DELETE' }); } catch {} }
     if (authUserId) { try { await authRequest(`admin/users/${authUserId}`, { method: 'DELETE', admin: true }); } catch {} }
