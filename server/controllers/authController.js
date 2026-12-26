@@ -55,9 +55,9 @@ exports.createWorkspace = async (req, res) => {
     const { name, ownerName, email, password, phone, packageCode = 'standard' } = req.body || {};
     if (!['standard','professional'].includes(packageCode)) return res.status(400).json({ msg: 'Choose Standard or Professional.' });
     if (![name, ownerName, email, password].every(v => typeof v === 'string' && v.trim())) return res.status(400).json({ msg: 'Business name, owner name, email and password are required.' });
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email.trim())) return res.status(400).json({ msg: 'Enter a valid email address.' });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return res.status(400).json({ msg: 'Enter a valid email address.' });
     if (password.length < 10) return res.status(400).json({ msg: 'Password must be at least 10 characters.' });
-    const slug = name.trim().toLowerCase().normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) + '-' + require('crypto').randomBytes(3).toString('hex');
+    const slug = name.trim().toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) + '-' + require('crypto').randomBytes(3).toString('hex');
     const created = await authRequest('admin/users', { method: 'POST', admin: true, body: { email: email.trim().toLowerCase(), password, email_confirm: true, user_metadata: { name: ownerName.trim() } } });
     authUserId = created.id;
     const tenants = await dbRequest('tenants', { method: 'POST', body: { name: name.trim(), slug, owner_email: email.trim().toLowerCase(), phone: typeof phone === 'string' ? phone.trim() : null, package_code: packageCode, subscription_status: 'pending_payment' } });
