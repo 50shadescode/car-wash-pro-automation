@@ -16,6 +16,7 @@ const StaffDashboard = () => {
   const [selectedJob, setSelectedJob] = useState(null);
   const [walkInData, setWalkInData] = useState({
     customerName: '',
+    email: '',
     licensePlate: '',
     phone: '',
     service: 'Basic Wash',
@@ -227,7 +228,9 @@ const StaffDashboard = () => {
                   <input required type="text" placeholder="Full Name" className="w-full bg-slate-900 border border-slate-700 p-4 rounded-2xl focus:outline-none focus:border-blue-500"
                     onChange={(e) => setWalkInData({...walkInData, customerName: e.target.value})} />
                 </div>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1"><label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Email (optional contact)</label><input type="email" placeholder="customer@example.com" className="w-full bg-slate-900 border border-slate-700 p-4 rounded-2xl focus:outline-none focus:border-blue-500" onChange={(e) => setWalkInData({...walkInData, email: e.target.value})} /></div>
+              <div className="space-y-1"><label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Phone Number</label><input required type="tel" placeholder="0712345678" className="w-full bg-slate-900 border border-slate-700 p-4 rounded-2xl focus:outline-none focus:border-blue-500" onChange={(e) => setWalkInData({...walkInData, phone: e.target.value})} /></div>
+              <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-1">
                     <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Plate Number</label>
                     <input required placeholder="KDA 123X" className="w-full bg-slate-900 border border-slate-700 p-4 rounded-2xl focus:outline-none focus:border-blue-500 uppercase font-mono"
