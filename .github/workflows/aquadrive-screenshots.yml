@@ -1,6 +1,12 @@
 name: AquaDrive high-resolution page screenshots
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'client/**'
+      - 'scripts/capture-aquadrive.mjs'
+      - '.github/workflows/aquadrive-screenshots.yml'
 permissions:
   contents: read
   actions: write
