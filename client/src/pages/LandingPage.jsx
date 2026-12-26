@@ -29,7 +29,7 @@ function BrandMark({ light = false }) {
 }
 
 export default function LandingPage() {
-  const tenantSlug = import.meta.env.VITE_DEFAULT_TENANT_SLUG || 'aquadrive-demo';
+  const tenantSlug = import.meta.env.VITE_DEFAULT_TENANT_SLUG || 'aquadrive-workspace';
   return <main className="overflow-hidden bg-white text-slate-900">
     <header className="absolute inset-x-0 top-0 z-40 border-b border-white/10 bg-slate-950/75 backdrop-blur-xl">
       <nav className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 lg:px-8">
