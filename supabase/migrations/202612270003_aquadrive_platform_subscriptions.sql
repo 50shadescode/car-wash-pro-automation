@@ -28,6 +28,8 @@ values
 on conflict(code) do update set name=excluded.name, monthly_price_kes=excluded.monthly_price_kes,
  cctv_capture_enabled=excluded.cctv_capture_enabled, description=excluded.description;
 
+alter table public.tenants drop constraint if exists tenants_subscription_status_check;
+alter table public.tenants add constraint tenants_subscription_status_check check(subscription_status in ('trialing','active','past_due','cancelled','suspended','pending_payment'));
 alter table public.tenants add column if not exists package_code text references public.subscription_packages(code);
 alter table public.tenants add column if not exists subscription_started_at timestamptz;
 alter table public.tenants add column if not exists subscription_renews_at timestamptz;
