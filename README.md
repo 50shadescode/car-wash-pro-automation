@@ -1,263 +1,98 @@
-# 🚗 Car Wash Pro Automation System (MERN Stack)
+# CarWash Pro
 
-A professional-grade automation platform for **real-time vehicle detection, service queue management, and CCTV simulation** at a car wash premises.
+A React + Express application for customer wash bookings, staff queue management, administrator oversight and a simulated licence-plate check-in workflow. Supabase provides PostgreSQL storage and managed staff authentication.
 
-This document is written for **developers joining or contributing to the project**. It explains *what the system does*, *how it is structured*, and *how to work on it safely and consistently*.
+## Current capabilities
 
----
+- Public multi-step booking form for customer, vehicle, service and appointment details.
+- Server-side service pricing and validation (KES 800 / 1,500 / 3,000).
+- Supabase Auth for staff/admin login and refreshable sessions.
+- PostgreSQL profiles and booking records hosted by Supabase.
+- Role-protected staff queue, manual CCTV plate check-in, booking status updates and admin booking management.
+- Booking lifecycle: pending → arrived → in-progress → completed; pending/arrived bookings may also be cancelled.
+- Admin revenue counts only records marked paid; payment integration is not yet active.
+- CI checks backend syntax and creates a frontend production build.
 
-## 📌 Table of Contents
+## Technology
 
-1. Project Purpose & Scope
-2. System Architecture (High-Level)
-3. Repository Structure
-4. Security & Repository Standards
-5. Installation & Local Setup
-6. Core Feature: License Plate Recognition (LPR)
-7. Real-Time Dashboard Flow
-8. Team Collaboration Workflow
-9. Common Mistakes to Avoid
+- Client: React 19, Vite, React Router, Axios, Tailwind CSS 4, Lucide.
+- API: Node.js 22+, Express 5.
+- Database: Supabase PostgreSQL.
+- Authentication: Supabase Auth.
+- Database access: Supabase REST API through the Express server.
 
----
+MongoDB, Mongoose, application-managed password hashes and custom JWT signing have been removed.
 
-## 1️⃣ Project Purpose & Scope
+## Supabase setup
 
-The **Car Wash Pro Automation System** automates vehicle intake and service tracking at a car wash facility.
-
-### What the system does:
-
-* Detects vehicles entering the premises via cameras
-* Captures and processes vehicle snapshots
-* Extracts and stores license plate data
-* Automatically queues vehicles for washing
-* Displays real-time activity on a staff dashboard
-
-### What the system does NOT do (yet):
-
-* Perform physical camera control
-* Control washing hardware directly
-* Use real-world AI LPR models in production (currently simulated)
-
----
-
-## 2️⃣ System Architecture (High-Level)
-
-This project uses a **modular MERN stack** to ensure scalability, maintainability, and clean separation of concerns.
-
-### Architecture Overview:
-
-* **Frontend (React + Tailwind CSS)**
-
-  * Staff dashboard
-  * CCTV simulation view
-  * Real-time queue updates
-
-* **Backend (Node.js + Express)**
-
-  * REST APIs
-  * Authentication & authorization
-  * Vehicle capture & processing logic
-
-* **Database (MongoDB)**
-
-  * Vehicle records
-  * License plate metadata
-  * User roles & activity logs
-
-* **Automation Module**
-
-  * Receives camera snapshots
-  * Triggers License Plate Recognition logic
-  * Pushes updates to the system
-
----
-
-## 3️⃣ Repository Structure
-
-```
-car-wash-pro-automation/
-│
-├── client/                 # React frontend
-│   ├── src/
-│   └── package.json
-│
-├── server/                 # Node/Express backend
-│   ├── controllers/        # Request handling logic
-│   ├── models/             # Mongoose schemas
-│   ├── routes/             # API routes
-│   ├── middleware/         # Auth, error handling
-│   ├── config/             # DB & app config
-│   └── server.js
-│
-├── .gitignore
-├── README.md
-└── package.json
-```
-
-📌 **Rule:** Business logic must live in `controllers/`, never directly in routes.
-
----
-
-## 4️⃣ Security & Repository Standards
-
-This project follows a **"Lightweight & Secure" repository policy**.
-
-### 🔒 Security Rules (Strict)
-
-* ❌ **Never commit `.env` files**
-* ❌ **Never commit `node_modules/`**
-* ❌ **Never expose credentials in commits or PRs**
-
-### ✅ Enforced Practices
-
-* `.gitignore` excludes:
-
-  * `node_modules/`
-  * `.env`
-  * logs & build artifacts
-
-* All secrets are stored **locally only**
-
-* MongoDB credentials were **rotated and cleaned from git history**
-
-📌 If you accidentally expose secrets:
-
-1. Rotate credentials immediately
-2. Clean git history
-3. Notify the team
-
----
-
-## 5️⃣ Installation & Local Setup
-
-### Step 1: Clone the Repository
+1. Create a Supabase project.
+2. Open **SQL Editor** and run the complete migration in `supabase/migrations/202612270001_initial_schema.sql`.
+3. In **Project Settings → API**, copy the Project URL, anon/public key and service-role key.
+4. Create `server/.env` from `server/.env.example` and set:
+   - `SUPABASE_URL`: your project URL.
+   - `SUPABASE_ANON_KEY`: your project's anon/public key.
+   - `SUPABASE_SERVICE_ROLE_KEY`: your project's service-role key. Keep this secret on the server only; never put it in frontend variables or commit it.
+   - `CLIENT_ORIGIN`: the exact frontend origin, normally `http://localhost:5173`.
+   - `ADMIN_EMAIL` and `ADMIN_PASSWORD`: the first administrator's credentials (minimum 10 characters).
+5. Create the first administrator from the server folder:
 
 ```bash
-git clone https://github.com/50shadescode/car-wash-pro-automation.git
-cd car-wash-pro-automation
-```
-
-### Step 2: Install Dependencies
-
-```bash
-# Backend
 cd server
-npm install
-
-# Frontend
-cd ../client
-npm install
+npm ci
+node seedAdmin.js
 ```
 
-### Step 3: Configure Environment Variables
-
-Create a `.env` file inside the **`/server`** directory:
-
-```
-PORT=5000
-MONGO_URI=mongodb+srv://<user>:<new_password>@cluster...
-JWT_SECRET=<your_secure_secret>
-```
-
-⚠️ Use a **new MongoDB password**. Old credentials are invalid.
-
----
-
-## 6️⃣ Core Feature: License Plate Recognition (LPR)
-
-The system uses **snapshot-based automation** rather than continuous video processing.
-
-### LPR Flow (Step-by-Step):
-
-1. **Capture**
-
-   * A camera sends a POST request with an image
-   * Endpoint: `POST /api/vehicles/capture`
-
-2. **Processing**
-
-   * Backend extracts `plateNumber` (simulated or external service)
-   * Image metadata is stored in MongoDB
-
-3. **Queue Trigger**
-
-   * Vehicle is added to the wash queue
-   * Status is initialized (e.g., `ENTERED`)
-
-4. **Dashboard Update**
-
-   * Frontend updates CCTV simulation
-   * Queue state updates in real time
-
-📌 LPR logic is **abstracted** so real AI services can be plugged in later.
-
----
-
-## 7️⃣ Real-Time Dashboard Flow
-
-The dashboard reflects the live state of the car wash.
-
-### Typical Vehicle Lifecycle:
-
-```
-ENTERED → QUEUED → WASHING → COMPLETED
-```
-
-### Frontend Responsibilities:
-
-* Display vehicle snapshots
-* Show queue order
-* Reflect status transitions
-
-### Backend Responsibilities:
-
-* Maintain source-of-truth state
-* Validate transitions
-* Broadcast updates (Socket.IO or polling)
-
----
-
-## 8️⃣ Team Collaboration Workflow
-
-### 🌿 Branching Strategy
-
-* **Never push directly to `main`**
-* Create feature branches:
+6. To create a staff account, set `STAFF_NAME`, `STAFF_EMAIL` and `STAFF_PASSWORD` in `server/.env`, then run:
 
 ```bash
-git checkout -b feature/lpr-logic
+node createStaff.js
 ```
 
-### ✅ Before Pushing Code
-
-* Client starts successfully
-* Server starts without errors
-* No secrets added to git
-
-### 🚫 Prohibited Commands
+7. Start the API and frontend in separate terminals:
 
 ```bash
-git add .env
-git add node_modules
+# Terminal 1
+cd server && npm run dev
+
+# Terminal 2
+cd client && npm ci && npm run dev
 ```
 
----
+Open `http://localhost:5173`. API health is available at `http://localhost:5000/api/health`.
 
-## 9️⃣ Common Mistakes to Avoid
+## Security model
 
-❌ Mixing business logic into routes
-❌ Hardcoding credentials
-❌ Skipping local testing
-❌ Large commits with unrelated changes
-❌ Pushing broken builds
+- Browser traffic goes through the Express API. The service-role key is only used by the server.
+- Row Level Security is enabled on `profiles` and `bookings`; there are no public table policies. The Express API performs role checks before privileged operations.
+- Supabase Auth verifies credentials and issues access/refresh tokens. The client refreshes sessions when an access token expires.
+- Staff/admin profiles are separate from Supabase's managed `auth.users` records. The profile role is checked on each protected API request.
+- Never commit `.env`, service-role keys, customer data or production credentials.
+- Use HTTPS, backups, monitoring and production-grade rate limiting before launch.
 
----
+## Main API routes
 
-## ✅ Final Notes for New Developers
+| Method | Route | Access | Purpose |
+|---|---|---|---|
+| POST | `/api/auth/login` | Public | Supabase staff/admin login |
+| POST | `/api/auth/refresh` | Public | Refresh Supabase session |
+| GET | `/api/auth/me` | Authenticated | Current staff profile |
+| GET | `/api/auth/users` | Admin | List staff profiles |
+| POST | `/api/auth/register` | Admin | Create a staff account |
+| POST | `/api/bookings` | Public | Create customer booking |
+| GET | `/api/bookings` | Staff/admin | List bookings |
+| GET | `/api/bookings/scan/:plate` | Staff/admin | Simulated plate check-in |
+| PUT | `/api/bookings/:id` | Staff/admin | Validated status transition |
+| DELETE | `/api/bookings/:id` | Admin | Delete booking |
 
-* Read this document fully before coding
-* Follow structure and naming conventions
-* Ask before making architectural changes
-* Security mistakes affect the entire team
+## Important limitations / migration notes
 
-Welcome to the project 🚀
+- The Supabase migration creates a new schema; it does not automatically transfer any existing MongoDB records. Export and import existing records separately if the old MongoDB database contains bookings or staff accounts you need to retain.
+- Existing MongoDB passwords cannot be copied as usable Supabase Auth passwords. Staff/admin accounts must be recreated or users must complete a secure password-reset/invitation flow.
+- CCTV remains a manual plate-entry simulator, not a live camera or automatic number-plate recognition integration.
+- M-Pesa is not integrated. New bookings remain payment pending; the interface must not be treated as proof of payment.
+- Dashboard refresh uses polling, not realtime subscriptions.
+- CI is not a substitute for testing against your own Supabase project. Verify login, roles, bookings, updates, deletion and session refresh before production.
+
+## Development workflow
+
+Work on feature branches and open pull requests into `main`. CI runs backend syntax checks and a frontend production build. Add automated API integration tests, browser end-to-end tests, payment provider verification and a real camera/LPR integration before production.

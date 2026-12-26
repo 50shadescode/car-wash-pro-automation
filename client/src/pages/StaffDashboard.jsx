@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import axios from 'axios';
+import api from '../api';
 import { 
   Play, CheckCircle, Clock, Plus, User, Car as CarIcon, 
   DollarSign, Loader2, X, Phone, Info 
@@ -16,6 +16,7 @@ const StaffDashboard = () => {
   const [selectedJob, setSelectedJob] = useState(null);
   const [walkInData, setWalkInData] = useState({
     customerName: '',
+    email: '',
     licensePlate: '',
     phone: '',
     service: 'Basic Wash',
@@ -30,9 +31,7 @@ const StaffDashboard = () => {
   const fetchBookings = useCallback(async (isAutoRefresh = false) => {
     try {
       const token = localStorage.getItem('token');
-      const res = await axios.get('http://localhost:5000/api/bookings', {
-        headers: { Authorization: `Bearer ${token}` }
-      });
+      const res = await api.get('/bookings');
       
       // Filter for jobs that are arrived, pending, or in-progress
       const queue = res.data.filter(job => job.status !== 'completed');
@@ -80,9 +79,7 @@ const StaffDashboard = () => {
     e.preventDefault();
     try {
       const token = localStorage.getItem('token');
-      await axios.post('http://localhost:5000/api/bookings', walkInData, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
+      await api.post('/bookings', walkInData);
       setShowWalkInModal(false);
       fetchBookings();
     } catch (err) {
@@ -95,13 +92,11 @@ const StaffDashboard = () => {
       const token = localStorage.getItem('token');
       const staffEmail = localStorage.getItem('userEmail');
 
-      await axios.put(`http://localhost:5000/api/bookings/${jobId}`, 
+      await api.put(`/bookings/${jobId}`, 
         { 
           status: newStatus,
           assignedTo: newStatus === 'completed' ? staffEmail : null 
-        },
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
+        });
       
       if (newStatus === 'in-progress') {
         setIsTiming(true);
@@ -233,7 +228,9 @@ const StaffDashboard = () => {
                   <input required type="text" placeholder="Full Name" className="w-full bg-slate-900 border border-slate-700 p-4 rounded-2xl focus:outline-none focus:border-blue-500"
                     onChange={(e) => setWalkInData({...walkInData, customerName: e.target.value})} />
                 </div>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1"><label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Email Address</label><input type="email" required placeholder="customer@example.com" className="w-full bg-slate-900 border border-slate-700 p-4 rounded-2xl focus:outline-none focus:border-blue-500" onChange={(e) => setWalkInData({...walkInData, email: e.target.value})} /></div>
+              <div className="space-y-1"><label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Phone Number</label><input required type="tel" placeholder="0712345678" className="w-full bg-slate-900 border border-slate-700 p-4 rounded-2xl focus:outline-none focus:border-blue-500" onChange={(e) => setWalkInData({...walkInData, phone: e.target.value})} /></div>
+              <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-1">
                     <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Plate Number</label>
                     <input required placeholder="KDA 123X" className="w-full bg-slate-900 border border-slate-700 p-4 rounded-2xl focus:outline-none focus:border-blue-500 uppercase font-mono"

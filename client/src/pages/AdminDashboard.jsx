@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import axios from 'axios';
+import api from '../api';
 import { 
   TrendingUp, Users, DollarSign, Clock, Settings, 
   Download, Search, Eye, Trash2, Loader2, AlertCircle 
@@ -11,13 +11,11 @@ const AdminDashboard = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [viewingDetails, setViewingDetails] = useState(null);
 
-  // 1. Fetch live data from MongoDB
+  // 1. Fetch live data from Supabase
   const fetchAdminData = async () => {
     try {
       const token = localStorage.getItem('token');
-      const res = await axios.get('http://localhost:5000/api/bookings', {
-        headers: { Authorization: `Bearer ${token}` }
-      });
+      const res = await api.get('/bookings');
       setBookings(res.data);
       setLoading(false);
     } catch (err) {
@@ -32,18 +30,18 @@ const AdminDashboard = () => {
 
   // 2. LIVE CALCULATIONS (Replacing static mock data)
   const totalRevenue = bookings
-    .filter(b => b.status === 'completed')
+    .filter(b => b.status === 'completed' && b.paymentStatus === 'paid')
     .reduce((sum, b) => sum + (b.totalPrice || 0), 0);
 
-  const activeWashes = bookings.filter(b => b.status === 'pending' || b.status === 'in-progress').length;
+  const activeWashes = bookings.filter(b => ['pending', 'arrived', 'in-progress'].includes(b.status)).length;
   
   const totalCustomers = new Set(bookings.map(b => b.email)).size;
 
   const stats = [
-    { label: "Total Revenue", value: `Ksh ${totalRevenue.toLocaleString()}`, change: "+12%", icon: <DollarSign className="text-blue-600" />, color: "bg-blue-50" },
+    { label: "Paid Revenue", value: `Ksh ${totalRevenue.toLocaleString()}`, change: "Verified payments", icon: <DollarSign className="text-blue-600" />, color: "bg-blue-50" },
     { label: "Active Washes", value: activeWashes.toString(), change: "In Queue", icon: <Clock className="text-emerald-600" />, color: "bg-emerald-50" },
     { label: "Unique Clients", value: totalCustomers.toString(), change: "+5%", icon: <Users className="text-purple-600" />, color: "bg-purple-50" },
-    { label: "Satisfaction", value: "98%", change: "High", icon: <TrendingUp className="text-amber-600" />, color: "bg-amber-50" },
+    { label: "Satisfaction", value: "—", change: "Not tracked", icon: <TrendingUp className="text-amber-600" />, color: "bg-amber-50" },
   ];
 
   // 3. Admin Actions (Delete)
@@ -51,9 +49,7 @@ const AdminDashboard = () => {
     if (window.confirm("Delete this booking record permanently?")) {
       try {
         const token = localStorage.getItem('token');
-        await axios.delete(`http://localhost:5000/api/bookings/${id}`, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
+        await api.delete(`/bookings/${id}`);
         setBookings(bookings.filter(b => b._id !== id));
       } catch (err) {
         alert("Failed to delete booking.");
@@ -79,8 +75,8 @@ const AdminDashboard = () => {
             <p className="text-slate-500 font-medium italic">Monitoring business performance live</p>
           </div>
           <div className="flex gap-3">
-            <button className="flex items-center gap-2 bg-white border border-slate-200 px-6 py-3 rounded-xl font-bold text-slate-600 hover:bg-slate-50 transition-all shadow-sm">
-              <Download className="w-4 h-4" /> Export Report
+            <button onClick={() => { const rows = [["Customer","Email","Phone","Plate","Vehicle","Service","Amount KES","Status","Date","Time"], ...bookings.map(b => [b.customerName,b.email,b.phone,b.licensePlate,b.vehicleType,b.service,b.totalPrice,b.status,b.date,b.time])]; const csv = rows.map(row => row.map(value => '"' + String(value ?? "").replace(/"/g, '""') + '"').join(",")).join("\n"); const blob = new Blob([csv], { type: "text/csv;charset=utf-8" }); const url = URL.createObjectURL(blob); const link = document.createElement("a"); link.href = url; link.download = "carwash-bookings.csv"; link.click(); URL.revokeObjectURL(url); }} className="flex items-center gap-2 bg-white border border-slate-200 px-6 py-3 rounded-xl font-bold text-slate-600 hover:bg-slate-50 transition-all shadow-sm">
+              <Download className="w-4 h-4" /> Export CSV
             </button>
             <button className="bg-slate-900 text-white p-3 rounded-xl hover:bg-slate-800 transition-all shadow-lg">
               <Settings className="w-5 h-5" />
@@ -168,28 +164,13 @@ const AdminDashboard = () => {
             </div>
           </div>
 
-          {/* Side Panel: Staff Efficiency */}
-          <div className="bg-white rounded-3xl shadow-sm border border-slate-100 p-8">
-            <h2 className="font-black text-slate-800 mb-6 uppercase text-sm tracking-tighter">Staff Efficiency</h2>
-            <div className="space-y-8">
-              {[
-                { name: "John Smith", efficiency: "94%", color: "bg-blue-600", icon: "👨‍🔧" },
-                { name: "Sarah Johnson", efficiency: "88%", color: "bg-emerald-600", icon: "👩‍🔧" },
-                { name: "Mike Davis", efficiency: "76%", color: "bg-orange-500", icon: "👨‍🔧" },
-              ].map((staff, i) => (
-                <div key={i} className="group">
-                  <div className="flex justify-between items-center text-sm mb-3">
-                    <div className="flex items-center gap-3">
-                       <span className="text-xl">{staff.icon}</span>
-                       <span className="font-black text-slate-700">{staff.name}</span>
-                    </div>
-                    <span className="font-black text-blue-600 bg-blue-50 px-2 py-1 rounded-lg text-xs">{staff.efficiency}</span>
-                  </div>
-                  <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden shadow-inner">
-                    <div className={`${staff.color} h-full rounded-full transition-all duration-1000 group-hover:brightness-110`} style={{ width: staff.efficiency }}></div>
-                  </div>
-                </div>
-              ))}
+          <div className="rounded-3xl border border-slate-100 bg-white p-8 shadow-sm">
+            <h2 className="mb-4 text-sm font-black uppercase tracking-tight text-slate-800">Operations summary</h2>
+            <p className="text-sm leading-7 text-slate-500">Live counts from the booking database. Staff performance scores are not shown because verified staff activity tracking has not been implemented.</p>
+            <div className="mt-6 space-y-3 text-sm">
+              <div className="flex justify-between"><span className="text-slate-500">Awaiting / arrived</span><strong>{bookings.filter(b => ['pending', 'arrived'].includes(b.status)).length}</strong></div>
+              <div className="flex justify-between"><span className="text-slate-500">In progress</span><strong>{bookings.filter(b => b.status === 'in-progress').length}</strong></div>
+              <div className="flex justify-between"><span className="text-slate-500">Completed</span><strong>{bookings.filter(b => b.status === 'completed').length}</strong></div>
             </div>
           </div>
         </div>
