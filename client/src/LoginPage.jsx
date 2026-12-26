@@ -17,6 +17,7 @@ export default function LoginPage({ onLoginSuccess }) {
     try {
       const { data } = await api.post('/auth/login', { email, password });
       localStorage.setItem('token', data.token);
+      localStorage.setItem('refreshToken', data.refreshToken);
       localStorage.setItem('role', data.user.role);
       localStorage.setItem('userName', data.user.name);
       localStorage.setItem('userEmail', data.user.email);
