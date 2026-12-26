@@ -10,6 +10,9 @@ const AdminDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [viewingDetails, setViewingDetails] = useState(null);
+  const [branchLocation,setBranchLocation]=useState({address:'',city:'',latitude:'',longitude:''});
+  const [locationNotice,setLocationNotice]=useState('');
+  const [locationBusy,setLocationBusy]=useState(false);
 
   // 1. Fetch live data from Supabase
   const fetchAdminData = async () => {
@@ -26,7 +29,11 @@ const AdminDashboard = () => {
 
   useEffect(() => {
     fetchAdminData();
+    api.get('/discovery/my-branch').then(({data})=>{const b=data.branch||{};setBranchLocation({address:b.address||'',city:b.city||'',latitude:b.latitude??'',longitude:b.longitude??''});}).catch(()=>{});
   }, []);
+
+  const saveBranchLocation=async(e)=>{e.preventDefault();setLocationBusy(true);setLocationNotice('');try{const {data}=await api.patch('/discovery/my-branch',branchLocation);setLocationNotice(data.msg);}catch(err){setLocationNotice(err.response?.data?.msg||'Unable to save branch location.');}finally{setLocationBusy(false);}};
+  const useDeviceLocation=()=>{if(!navigator.geolocation){setLocationNotice('Location is not available in this browser.');return;}navigator.geolocation.getCurrentPosition(pos=>setBranchLocation(v=>({...v,latitude:pos.coords.latitude.toFixed(6),longitude:pos.coords.longitude.toFixed(6)})),()=>setLocationNotice('Allow location access or enter coordinates manually.'),{enableHighAccuracy:true,timeout:10000});};
 
   // 2. LIVE CALCULATIONS (Replacing static mock data)
   const totalRevenue = bookings
@@ -83,6 +90,8 @@ const AdminDashboard = () => {
             </button>
           </div>
         </div>
+
+        <section className="mb-8 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm"><div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-lg font-black text-slate-950">Customer discovery & branch map</h2><p className="mt-1 max-w-2xl text-sm leading-6 text-slate-500">Add your real branch address and map pin. Once your subscription is active and services are configured, customers can find your car wash in AquaDrive and book directly.</p></div><button type="button" onClick={useDeviceLocation} className="rounded-xl border border-cyan-200 bg-cyan-50 px-4 py-2.5 text-xs font-black text-cyan-800">Use this device's location</button></div><form onSubmit={saveBranchLocation} className="mt-5 grid gap-3 md:grid-cols-2"><label className="text-xs font-bold text-slate-500">Street address<input required value={branchLocation.address} onChange={e=>setBranchLocation(v=>({...v,address:e.target.value}))} placeholder="e.g. Thika Road, near..." className="mt-2 w-full rounded-xl border border-slate-200 p-3 text-sm text-slate-900 outline-none focus:border-cyan-400"/></label><label className="text-xs font-bold text-slate-500">Town / neighbourhood<input required value={branchLocation.city} onChange={e=>setBranchLocation(v=>({...v,city:e.target.value}))} placeholder="e.g. Thika, Ruiru, Westlands" className="mt-2 w-full rounded-xl border border-slate-200 p-3 text-sm text-slate-900 outline-none focus:border-cyan-400"/></label><label className="text-xs font-bold text-slate-500">Latitude<input value={branchLocation.latitude} onChange={e=>setBranchLocation(v=>({...v,latitude:e.target.value}))} placeholder="-1.286389" className="mt-2 w-full rounded-xl border border-slate-200 p-3 text-sm text-slate-900 outline-none focus:border-cyan-400"/></label><label className="text-xs font-bold text-slate-500">Longitude<input value={branchLocation.longitude} onChange={e=>setBranchLocation(v=>({...v,longitude:e.target.value}))} placeholder="36.817223" className="mt-2 w-full rounded-xl border border-slate-200 p-3 text-sm text-slate-900 outline-none focus:border-cyan-400"/></label><div className="flex flex-wrap items-center gap-3 md:col-span-2"><button disabled={locationBusy} className="rounded-xl bg-slate-950 px-5 py-3 text-sm font-black text-white disabled:opacity-50">{locationBusy?'Saving…':'Save branch location'}</button>{locationNotice&&<span className="text-xs font-semibold text-cyan-800">{locationNotice}</span>}</div></form></section>
 
         {/* Stats Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
