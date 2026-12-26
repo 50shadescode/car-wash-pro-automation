@@ -1,14 +1,15 @@
 const { authRequest, dbRequest } = require('../lib/supabase');
+
 async function authenticate(req, res, next) {
   const header = req.headers.authorization || '';
   const [scheme, token] = header.split(' ');
   if (scheme !== 'Bearer' || !token) return res.status(401).json({ msg: 'Authentication required.' });
   try {
     const authUser = await authRequest('user', { accessToken: token });
-    const rows = await dbRequest(`profiles?id=eq.${encodeURIComponent(authUser.id)}&select=id,name,email,role&limit=1`);
+    const rows = await dbRequest(`profiles?id=eq.${encodeURIComponent(authUser.id)}&select=id,name,email,role,tenant_id&limit=1`);
     const profile = rows?.[0];
-    if (!profile) return res.status(403).json({ msg: 'This account has no active staff profile.' });
-    req.user = { id: profile.id, name: profile.name, email: profile.email, role: profile.role };
+    if (!profile || !profile.tenant_id) return res.status(403).json({ msg: 'This account has no active workspace membership.' });
+    req.user = { id: profile.id, name: profile.name, email: profile.email, role: profile.role, tenantId: profile.tenant_id };
     return next();
   } catch (error) {
     if (error.status === 401 || error.status === 403) return res.status(401).json({ msg: 'Session expired or invalid. Please sign in again.' });
