@@ -23,7 +23,7 @@ function AppShell() {
   }, []);
 
   const logout = () => {
-    ['token', 'role', 'userName', 'userEmail'].forEach(key => localStorage.removeItem(key));
+    ['token', 'refreshToken', 'role', 'userName', 'userEmail'].forEach(key => localStorage.removeItem(key));
     setUserRole('none');
     navigate('/login', { replace: true });
   };
