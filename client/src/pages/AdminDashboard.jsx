@@ -11,7 +11,7 @@ const AdminDashboard = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [viewingDetails, setViewingDetails] = useState(null);
 
-  // 1. Fetch live data from MongoDB
+  // 1. Fetch live data from Supabase
   const fetchAdminData = async () => {
     try {
       const token = localStorage.getItem('token');
