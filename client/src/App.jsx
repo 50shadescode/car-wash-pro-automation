@@ -9,6 +9,7 @@ import CctvPlanGate from './pages/CctvPlanGate';
 import LoginPage from './LoginPage';
 import SignupPage from './SignupPage';
 import PlatformDashboard from './pages/PlatformDashboard';
+import CarWashDiscovery from './pages/CarWashDiscovery';
 
 function AquaDriveBrand() {
   return <Link to="/" className="flex items-center gap-2.5" aria-label="AquaDrive home">
@@ -32,7 +33,7 @@ function AppShell() {
     <nav className="sticky top-0 z-50 border-b border-slate-200 bg-white/90 px-4 py-3 shadow-sm backdrop-blur-xl">
       <div className="mx-auto flex max-w-7xl items-center justify-between"><AquaDriveBrand/>
         <div className="flex items-center gap-3">
-          {userRole === 'none' ? <><Link to="/signup" className="text-sm font-bold text-slate-600 hover:text-cyan-700">For car washes</Link><Link to="/login" className="flex items-center gap-2 rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-cyan-700"><Lock size={15}/> Team login</Link></> : <>
+          {userRole === 'none' ? <><Link to="/discover" className="text-sm font-bold text-cyan-700 hover:text-cyan-900">Find a car wash</Link><Link to="/signup" className="text-sm font-bold text-slate-600 hover:text-cyan-700">For car washes</Link><Link to="/login" className="flex items-center gap-2 rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-cyan-700"><Lock size={15}/> Team login</Link></> : <>
             <Link to="/staff" className="hidden items-center gap-2 text-sm font-bold text-slate-600 md:flex"><LayoutDashboard size={16}/> Workstation</Link>
             <Link to="/simulator" className="hidden items-center gap-2 text-sm font-bold text-slate-600 md:flex"><Camera size={16}/> Check-in</Link>
             {userRole === 'platform_admin' && <Link to="/platform" className="hidden items-center gap-2 text-sm font-bold text-cyan-700 md:flex"><ShieldCheck size={16}/> Platform</Link>}
@@ -44,6 +45,7 @@ function AppShell() {
     </nav>
     <Routes>
       <Route path="/" element={<LandingPage/>}/>
+      <Route path="/discover" element={<CarWashDiscovery/>}/>
       <Route path="/login" element={userRole === 'none' ? <LoginPage onLoginSuccess={role => setUserRole(role)}/> : <Navigate to={userRole === 'platform_admin' ? '/platform' : ['admin','owner'].includes(userRole) ? '/admin' : '/staff'} replace/>}/>
       <Route path="/customer" element={<CustomerPortal/>}/>
       <Route path="/signup" element={<SignupPage/>}/>

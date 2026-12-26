@@ -8,8 +8,9 @@ const CustomerPortal = () => {
   const [isProcessing, setIsProcessing] = useState(false);
   const [services, setServices] = useState([]);
   const [businessName, setBusinessName] = useState('');
+  const [businessBranch, setBusinessBranch] = useState(null);
   const [menuError, setMenuError] = useState('');
-  useEffect(() => { let alive = true; api.get('/bookings/services', { params: { tenant: tenantSlug } }).then(({data}) => { if(alive){setServices(data.services || []);setBusinessName(data.tenant?.name || '');} }).catch(err => { if(alive)setMenuError(err.response?.data?.msg || 'This car wash is not accepting bookings right now.'); }); return () => { alive = false; }; }, [tenantSlug]);
+  useEffect(() => { let alive = true; api.get('/bookings/services', { params: { tenant: tenantSlug } }).then(({data}) => { if(alive){setServices(data.services || []);setBusinessName(data.tenant?.name || '');setBusinessBranch(data.tenant?.branch || null);} }).catch(err => { if(alive)setMenuError(err.response?.data?.msg || 'This car wash is not accepting bookings right now.'); }); return () => { alive = false; }; }, [tenantSlug]);
   const [bookingData, setBookingData] = useState({
     customerName: '',
     email: '',
@@ -141,11 +142,11 @@ const CustomerPortal = () => {
         {/* Step 3: Service Selection */}
         {step === 3 && (
           <div className="bg-white rounded-2xl shadow-sm p-6 border border-slate-100">
-            <h2 className="text-xl font-semibold mb-2">Choose a Service</h2><p className="mb-6 text-sm text-slate-500">{businessName}</p>{menuError && <p role="alert" className="mb-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-800">{menuError}</p>}{!menuError && services.length===0 && <p className="text-sm text-slate-500">Loading the car wash service menu…</p>}
+            <h2 className="text-xl font-semibold mb-2">Choose a Service</h2><p className="mb-3 text-sm text-slate-500">{businessName}</p>{businessBranch && <div className="mb-6 overflow-hidden rounded-xl border border-slate-200 bg-slate-50">{businessBranch.latitude != null && businessBranch.longitude != null ? <iframe title={'Map for '+businessName} className="h-40 w-full border-0" loading="lazy" src={'https://www.openstreetmap.org/export/embed.html?bbox='+(Number(businessBranch.longitude)-.01)+'%2C'+(Number(businessBranch.latitude)-.007)+'%2C'+(Number(businessBranch.longitude)+.01)+'%2C'+(Number(businessBranch.latitude)+.007)+'&layer=mapnik&marker='+businessBranch.latitude+'%2C'+businessBranch.longitude}/> : null}<div className="flex flex-wrap items-center justify-between gap-2 p-3"><span className="text-xs font-semibold text-slate-600">{[businessBranch.name,businessBranch.address,businessBranch.city].filter(Boolean).join(' · ') || 'Branch location'}</span>{(businessBranch.latitude != null && businessBranch.longitude != null || businessBranch.address || businessBranch.city) && <a target="_blank" rel="noreferrer" href={businessBranch.latitude != null && businessBranch.longitude != null ? 'https://www.google.com/maps/dir/?api=1&destination='+businessBranch.latitude+'%2C'+businessBranch.longitude : 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([businessBranch.address,businessBranch.city].filter(Boolean).join(', '))} className="text-xs font-black text-cyan-700">Get directions ↗</a>}</div></div>}{menuError && <p role="alert" className="mb-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-800">{menuError}</p>}{!menuError && services.length===0 && <p className="text-sm text-slate-500">Loading the car wash service menu…</p>}
             <div className="grid grid-cols-1 gap-4">
               {services.map((service) => (
                 <div key={service.id} onClick={() => handleServiceSelect(service)}
-                  className={`cursor-pointer p-5 rounded-2xl border-2 transition-all flex justify-between items-center ${bookingData.service === service.id ? 'border-blue-600 bg-blue-50' : 'border-slate-100 bg-white hover:border-blue-200'}`}>
+                  className={`cursor-pointer p-5 rounded-2xl border-2 transition-all flex justify-between items-center ${bookingData.service === service.name ? 'border-blue-600 bg-blue-50' : 'border-slate-100 bg-white hover:border-blue-200'}`}>
                   <div>
                     <div className="flex items-center gap-3"><h3 className="font-bold text-slate-800">{service.name}</h3>
                     </div>
