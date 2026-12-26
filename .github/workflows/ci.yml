@@ -18,7 +18,7 @@ jobs:
           cache: npm
           cache-dependency-path: server/package-lock.json
       - run: npm ci
-      - run: node --check index.js && node --check controllers/authController.js && node --check routes/authRoutes.js && node --check routes/bookingRoutes.js && node --check middleware/auth.js
+      - run: node --check index.js && node --check lib/supabase.js && node --check controllers/authController.js && node --check routes/authRoutes.js && node --check routes/bookingRoutes.js && node --check middleware/auth.js && node --check seedAdmin.js && node --check createStaff.js
   frontend:
     runs-on: ubuntu-latest
     defaults:
