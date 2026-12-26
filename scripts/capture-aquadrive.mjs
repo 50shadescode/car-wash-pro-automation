@@ -1,4 +1,4 @@
-import { chromium } from 'playwright';
+import { chromium } from '../client/node_modules/playwright/index.mjs';
 import fs from 'node:fs/promises';
 
 const base = process.env.BASE_URL || 'http://127.0.0.1:4173';
