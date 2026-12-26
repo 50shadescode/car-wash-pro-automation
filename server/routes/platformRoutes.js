@@ -1,0 +1,10 @@
+const express=require('express');
+const {authenticate,authorize}=require('../middleware/auth');
+const controller=require('../controllers/platformController');
+const router=express.Router();
+router.use(authenticate,authorize('platform_admin'));
+router.get('/overview',controller.overview);
+router.patch('/car-washes/:id/package',controller.assignPackage);
+router.patch('/car-washes/:id/status',controller.setStatus);
+router.post('/car-washes/:id/archive',controller.removeTenant);
+module.exports=router;
