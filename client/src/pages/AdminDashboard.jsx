@@ -75,8 +75,8 @@ const AdminDashboard = () => {
             <p className="text-slate-500 font-medium italic">Monitoring business performance live</p>
           </div>
           <div className="flex gap-3">
-            <button className="flex items-center gap-2 bg-white border border-slate-200 px-6 py-3 rounded-xl font-bold text-slate-600 hover:bg-slate-50 transition-all shadow-sm">
-              <Download className="w-4 h-4" /> Export Report
+            <button onClick={() => { const rows = [["Customer","Email","Phone","Plate","Vehicle","Service","Amount KES","Status","Date","Time"], ...bookings.map(b => [b.customerName,b.email,b.phone,b.licensePlate,b.vehicleType,b.service,b.totalPrice,b.status,b.date,b.time])]; const csv = rows.map(row => row.map(value => '"' + String(value ?? "").replace(/"/g, '""') + '"').join(",")).join("\n"); const blob = new Blob([csv], { type: "text/csv;charset=utf-8" }); const url = URL.createObjectURL(blob); const link = document.createElement("a"); link.href = url; link.download = "carwash-bookings.csv"; link.click(); URL.revokeObjectURL(url); }} className="flex items-center gap-2 bg-white border border-slate-200 px-6 py-3 rounded-xl font-bold text-slate-600 hover:bg-slate-50 transition-all shadow-sm">
+              <Download className="w-4 h-4" /> Export CSV
             </button>
             <button className="bg-slate-900 text-white p-3 rounded-xl hover:bg-slate-800 transition-all shadow-lg">
               <Settings className="w-5 h-5" />
@@ -164,28 +164,13 @@ const AdminDashboard = () => {
             </div>
           </div>
 
-          {/* Side Panel: Staff Efficiency */}
-          <div className="bg-white rounded-3xl shadow-sm border border-slate-100 p-8">
-            <h2 className="font-black text-slate-800 mb-6 uppercase text-sm tracking-tighter">Staff Efficiency</h2>
-            <div className="space-y-8">
-              {[
-                { name: "John Smith", efficiency: "94%", color: "bg-blue-600", icon: "👨‍🔧" },
-                { name: "Sarah Johnson", efficiency: "88%", color: "bg-emerald-600", icon: "👩‍🔧" },
-                { name: "Mike Davis", efficiency: "76%", color: "bg-orange-500", icon: "👨‍🔧" },
-              ].map((staff, i) => (
-                <div key={i} className="group">
-                  <div className="flex justify-between items-center text-sm mb-3">
-                    <div className="flex items-center gap-3">
-                       <span className="text-xl">{staff.icon}</span>
-                       <span className="font-black text-slate-700">{staff.name}</span>
-                    </div>
-                    <span className="font-black text-blue-600 bg-blue-50 px-2 py-1 rounded-lg text-xs">{staff.efficiency}</span>
-                  </div>
-                  <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden shadow-inner">
-                    <div className={`${staff.color} h-full rounded-full transition-all duration-1000 group-hover:brightness-110`} style={{ width: staff.efficiency }}></div>
-                  </div>
-                </div>
-              ))}
+          <div className="rounded-3xl border border-slate-100 bg-white p-8 shadow-sm">
+            <h2 className="mb-4 text-sm font-black uppercase tracking-tight text-slate-800">Operations summary</h2>
+            <p className="text-sm leading-7 text-slate-500">Live counts from the booking database. Staff performance scores are not shown because verified staff activity tracking has not been implemented.</p>
+            <div className="mt-6 space-y-3 text-sm">
+              <div className="flex justify-between"><span className="text-slate-500">Awaiting / arrived</span><strong>{bookings.filter(b => ['pending', 'arrived'].includes(b.status)).length}</strong></div>
+              <div className="flex justify-between"><span className="text-slate-500">In progress</span><strong>{bookings.filter(b => b.status === 'in-progress').length}</strong></div>
+              <div className="flex justify-between"><span className="text-slate-500">Completed</span><strong>{bookings.filter(b => b.status === 'completed').length}</strong></div>
             </div>
           </div>
         </div>
