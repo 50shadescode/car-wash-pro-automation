@@ -2,8 +2,6 @@ const express = require('express');
 const { dbRequest } = require('../lib/supabase');
 const { authenticate, authorize } = require('../middleware/auth');
 const router = express.Router();
-const prices = { 'Basic Wash': 800, 'Executive Wash': 1500, 'Full Detail': 3000 };
-const services = Object.keys(prices);
 const statuses = ['pending', 'arrived', 'in-progress', 'completed', 'cancelled'];
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 function normalizePlate(value) { return String(value || '').toUpperCase().replace(/\s+/g, ' ').trim(); }
@@ -33,17 +31,19 @@ router.post('/', async (req, res) => {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return res.status(400).json({ msg: 'Enter a valid email address.' });
     if (!/^(?:\+?254|0)\d{9}$/.test(phone.replace(/[\s-]/g, ''))) return res.status(400).json({ msg: 'Enter a valid Kenyan phone number.' });
     if (!['Sedan','SUV','Motorbike'].includes(vehicleType)) return res.status(400).json({ msg: 'Select a valid vehicle type.' });
-    if (!services.includes(service)) return res.status(400).json({ msg: 'Select a valid service.' });
+    if (typeof service !== 'string' || !service.trim()) return res.status(400).json({ msg: 'Select a valid service.' });
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) return res.status(400).json({ msg: 'Select a valid booking date.' });
     if (date < new Date().toISOString().slice(0,10)) return res.status(400).json({ msg: 'Booking date cannot be in the past.' });
     if (!/^(0[1-9]|1[0-2]):00 (AM|PM)$/.test(time)) return res.status(400).json({ msg: 'Select a valid time slot.' });
     const tenant = await resolveTenant(tenantSlug);
     if (!tenant) return res.status(404).json({ msg: 'This booking page is not linked to an active AquaDrive workspace. Ask the car wash for its booking link.' });
+    const configuredServices = await dbRequest(`tenant_services?tenant_id=eq.${tenant.id}&name=eq.${encodeURIComponent(service)}&is_active=eq.true&select=name,price_kes&limit=1`);
+    if (!configuredServices.length) return res.status(400).json({ msg: 'This wash service is not available at the selected business.' });
     const rows = await dbRequest('bookings', { method: 'POST', body: {
       tenant_id: tenant.id, branch_id: tenant.branchId, customer_name: customerName.trim(),
       email: email.trim().toLowerCase(), phone: phone.trim(), vehicle_type: vehicleType,
       license_plate: normalizePlate(licensePlate), service, booking_date: date, booking_time: time,
-      total_price: prices[service], status: 'pending', payment_status: 'pending'
+      total_price: configuredServices[0].price_kes, status: 'pending', payment_status: 'pending'
     }});
     return res.status(201).json({ msg: 'Booking created. Payment has not yet been collected.', booking: serializeBooking(rows[0]) });
   } catch (error) { return handleDbError(res, error, 'Could not create booking. Check the details and try again.'); }
