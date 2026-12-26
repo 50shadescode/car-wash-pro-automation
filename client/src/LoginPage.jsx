@@ -21,6 +21,8 @@ export default function LoginPage({ onLoginSuccess }) {
       localStorage.setItem('role', data.user.role);
       localStorage.setItem('userName', data.user.name);
       localStorage.setItem('userEmail', data.user.email);
+      if (data.user.tenantId) localStorage.setItem('tenantId', data.user.tenantId);
+      if (data.tenant?.slug) localStorage.setItem('tenantSlug', data.tenant.slug);
       window.dispatchEvent(new Event('auth-change'));
       onLoginSuccess?.(data.user.role);
       if (data.user.tenantId) localStorage.setItem('tenantId', data.user.tenantId);
