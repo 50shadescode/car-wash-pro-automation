@@ -1,263 +1,89 @@
-# 🚗 Car Wash Pro Automation System (MERN Stack)
+# CarWash Pro
 
-A professional-grade automation platform for **real-time vehicle detection, service queue management, and CCTV simulation** at a car wash premises.
+A MERN application for customer wash bookings, staff queue management, administrator oversight and a simulated licence-plate check-in workflow.
 
-This document is written for **developers joining or contributing to the project**. It explains *what the system does*, *how it is structured*, and *how to work on it safely and consistently*.
+## Current capabilities
 
----
+- Public multi-step booking form for customer, vehicle, service and appointment details.
+- Server-side service pricing and input validation (KES 800 / 1,500 / 3,000).
+- Staff and administrator sign-in using bcrypt password hashes and JWT sessions.
+- Role-protected staff queue, CCTV plate check-in, booking status updates and admin booking management.
+- Booking lifecycle: pending → arrived → in-progress → completed; pending/arrived bookings may also be cancelled.
+- Admin dashboard totals are based on saved booking records.
+- CI workflow checks backend JavaScript syntax and builds the frontend.
 
-## 📌 Table of Contents
+## Important limitations
 
-1. Project Purpose & Scope
-2. System Architecture (High-Level)
-3. Repository Structure
-4. Security & Repository Standards
-5. Installation & Local Setup
-6. Core Feature: License Plate Recognition (LPR)
-7. Real-Time Dashboard Flow
-8. Team Collaboration Workflow
-9. Common Mistakes to Avoid
+- CCTV is a manual plate-entry simulator, not a live camera or production automatic number-plate recognition integration.
+- M-Pesa is **not integrated**. A booking is saved with payment status pending; the interface must not be treated as proof of payment.
+- Dashboard refresh uses polling, not WebSockets.
+- The system has not yet been security-reviewed or tested against a production MongoDB deployment. Do not use real customer data until deployment hardening and end-to-end tests are complete.
 
----
+## Stack
 
-## 1️⃣ Project Purpose & Scope
+- Client: React 19, Vite, React Router, Axios, Tailwind CSS 4, Lucide.
+- Server: Node.js, Express 5, MongoDB/Mongoose, JWT, bcryptjs.
 
-The **Car Wash Pro Automation System** automates vehicle intake and service tracking at a car wash facility.
+## Local setup
 
-### What the system does:
+Requirements: Node.js 22+, npm, and a MongoDB database.
 
-* Detects vehicles entering the premises via cameras
-* Captures and processes vehicle snapshots
-* Extracts and stores license plate data
-* Automatically queues vehicles for washing
-* Displays real-time activity on a staff dashboard
-
-### What the system does NOT do (yet):
-
-* Perform physical camera control
-* Control washing hardware directly
-* Use real-world AI LPR models in production (currently simulated)
-
----
-
-## 2️⃣ System Architecture (High-Level)
-
-This project uses a **modular MERN stack** to ensure scalability, maintainability, and clean separation of concerns.
-
-### Architecture Overview:
-
-* **Frontend (React + Tailwind CSS)**
-
-  * Staff dashboard
-  * CCTV simulation view
-  * Real-time queue updates
-
-* **Backend (Node.js + Express)**
-
-  * REST APIs
-  * Authentication & authorization
-  * Vehicle capture & processing logic
-
-* **Database (MongoDB)**
-
-  * Vehicle records
-  * License plate metadata
-  * User roles & activity logs
-
-* **Automation Module**
-
-  * Receives camera snapshots
-  * Triggers License Plate Recognition logic
-  * Pushes updates to the system
-
----
-
-## 3️⃣ Repository Structure
-
-```
-car-wash-pro-automation/
-│
-├── client/                 # React frontend
-│   ├── src/
-│   └── package.json
-│
-├── server/                 # Node/Express backend
-│   ├── controllers/        # Request handling logic
-│   ├── models/             # Mongoose schemas
-│   ├── routes/             # API routes
-│   ├── middleware/         # Auth, error handling
-│   ├── config/             # DB & app config
-│   └── server.js
-│
-├── .gitignore
-├── README.md
-└── package.json
-```
-
-📌 **Rule:** Business logic must live in `controllers/`, never directly in routes.
-
----
-
-## 4️⃣ Security & Repository Standards
-
-This project follows a **"Lightweight & Secure" repository policy**.
-
-### 🔒 Security Rules (Strict)
-
-* ❌ **Never commit `.env` files**
-* ❌ **Never commit `node_modules/`**
-* ❌ **Never expose credentials in commits or PRs**
-
-### ✅ Enforced Practices
-
-* `.gitignore` excludes:
-
-  * `node_modules/`
-  * `.env`
-  * logs & build artifacts
-
-* All secrets are stored **locally only**
-
-* MongoDB credentials were **rotated and cleaned from git history**
-
-📌 If you accidentally expose secrets:
-
-1. Rotate credentials immediately
-2. Clean git history
-3. Notify the team
-
----
-
-## 5️⃣ Installation & Local Setup
-
-### Step 1: Clone the Repository
+1. Clone the repository and install dependencies:
 
 ```bash
 git clone https://github.com/50shadescode/car-wash-pro-automation.git
 cd car-wash-pro-automation
+cd server && npm ci
+cd ../client && npm ci
 ```
 
-### Step 2: Install Dependencies
+2. Create `server/.env` from `server/.env.example`. Set:
+   - `MONGO_URI`: your MongoDB connection string.
+   - `JWT_SECRET`: a long, unique random secret.
+   - `ADMIN_EMAIL` and `ADMIN_PASSWORD`: unique administrator credentials (password must be at least 10 characters).
+   - `CLIENT_ORIGIN`: frontend origin, normally `http://localhost:5173`.
+
+3. Create the first administrator:
 
 ```bash
-# Backend
 cd server
-npm install
-
-# Frontend
-cd ../client
-npm install
+node seedAdmin.js
 ```
 
-### Step 3: Configure Environment Variables
-
-Create a `.env` file inside the **`/server`** directory:
-
-```
-PORT=5000
-MONGO_URI=mongodb+srv://<user>:<new_password>@cluster...
-JWT_SECRET=<your_secure_secret>
-```
-
-⚠️ Use a **new MongoDB password**. Old credentials are invalid.
-
----
-
-## 6️⃣ Core Feature: License Plate Recognition (LPR)
-
-The system uses **snapshot-based automation** rather than continuous video processing.
-
-### LPR Flow (Step-by-Step):
-
-1. **Capture**
-
-   * A camera sends a POST request with an image
-   * Endpoint: `POST /api/vehicles/capture`
-
-2. **Processing**
-
-   * Backend extracts `plateNumber` (simulated or external service)
-   * Image metadata is stored in MongoDB
-
-3. **Queue Trigger**
-
-   * Vehicle is added to the wash queue
-   * Status is initialized (e.g., `ENTERED`)
-
-4. **Dashboard Update**
-
-   * Frontend updates CCTV simulation
-   * Queue state updates in real time
-
-📌 LPR logic is **abstracted** so real AI services can be plugged in later.
-
----
-
-## 7️⃣ Real-Time Dashboard Flow
-
-The dashboard reflects the live state of the car wash.
-
-### Typical Vehicle Lifecycle:
-
-```
-ENTERED → QUEUED → WASHING → COMPLETED
-```
-
-### Frontend Responsibilities:
-
-* Display vehicle snapshots
-* Show queue order
-* Reflect status transitions
-
-### Backend Responsibilities:
-
-* Maintain source-of-truth state
-* Validate transitions
-* Broadcast updates (Socket.IO or polling)
-
----
-
-## 8️⃣ Team Collaboration Workflow
-
-### 🌿 Branching Strategy
-
-* **Never push directly to `main`**
-* Create feature branches:
+4. Start the API and frontend in separate terminals:
 
 ```bash
-git checkout -b feature/lpr-logic
+# Terminal 1
+cd server && npm run dev
+
+# Terminal 2
+cd client && npm run dev
 ```
 
-### ✅ Before Pushing Code
+Open `http://localhost:5173`. API health is available at `http://localhost:5000/api/health`.
 
-* Client starts successfully
-* Server starts without errors
-* No secrets added to git
+## Main API routes
 
-### 🚫 Prohibited Commands
+| Method | Route | Access | Purpose |
+|---|---|---|---|
+| POST | `/api/auth/login` | Public | Staff/admin login |
+| GET | `/api/auth/me` | Authenticated | Current account |
+| GET | `/api/auth/users` | Admin | List users |
+| POST | `/api/bookings` | Public | Create customer booking |
+| GET | `/api/bookings` | Staff/admin | List bookings |
+| GET | `/api/bookings/scan/:plate` | Staff/admin | Simulated plate check-in |
+| PUT | `/api/bookings/:id` | Staff/admin | Validated status transition |
+| DELETE | `/api/bookings/:id` | Admin | Delete booking |
 
-```bash
-git add .env
-git add node_modules
-```
+## Security notes
 
----
+- Never commit `.env`, database credentials, JWT secrets, or customer data.
+- Change all credentials used during local development before deployment.
+- The initial admin is created only from environment variables; no default password is embedded in the code.
+- Public staff registration is intentionally not exposed in the UI. If enabled later, add an invitation/admin approval flow.
+- Configure `CLIENT_ORIGIN` to the exact deployed frontend origin; do not leave permissive CORS in production.
+- Use HTTPS, managed secrets, backups, monitoring and a shared rate-limit store before scaling beyond a single API instance.
 
-## 9️⃣ Common Mistakes to Avoid
+## Development workflow
 
-❌ Mixing business logic into routes
-❌ Hardcoding credentials
-❌ Skipping local testing
-❌ Large commits with unrelated changes
-❌ Pushing broken builds
-
----
-
-## ✅ Final Notes for New Developers
-
-* Read this document fully before coding
-* Follow structure and naming conventions
-* Ask before making architectural changes
-* Security mistakes affect the entire team
-
-Welcome to the project 🚀
+Work on feature branches and open pull requests into `main`. CI runs backend syntax checks and a frontend production build. Before production, add automated API integration tests, browser end-to-end tests, payment provider verification and a real camera/LPR integration.
