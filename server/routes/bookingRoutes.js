@@ -74,7 +74,7 @@ router.put('/:id', authenticate, authorize('staff', 'admin'), async (req, res) =
     const booking = await Booking.findById(req.params.id);
     if (!booking) return res.status(404).json({ msg: 'Booking not found.' });
     const allowed = {
-      pending: ['arrived', 'cancelled'],
+      pending: ['arrived', 'in-progress', 'cancelled'],
       arrived: ['in-progress', 'cancelled'],
       'in-progress': ['completed'],
       completed: [],
