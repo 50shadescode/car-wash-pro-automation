@@ -1,38 +1,69 @@
 # AquaDrive
 
-AquaDrive is a multi-tenant car wash operations platform. It brings customer bookings, vehicle check-in, wash-bay queues, staff accounts and owner reporting into a dedicated workspace for each car wash business.
+AquaDrive is a multi-tenant SaaS platform for car wash businesses. **Each car wash is one tenant.** AquaDrive platform administrators manage the registered car washes and their subscriptions; each car wash owner manages only their own team, branches, bookings and wash operations.
 
-## Product scope
+## Subscription packages
 
-- Customer booking flow for a selected AquaDrive workspace.
-- Workspace owner onboarding: create a business account, isolated tenant, main branch and starter service catalogue.
-- Staff and owner authentication through Supabase Auth.
-- Tenant-scoped staff, booking queues, plate check-in, status transitions and booking deletion.
-- Per-workspace wash service prices stored in PostgreSQL and validated by the API.
-- Owner dashboard reports only the bookings returned for the signed-in workspace.
-- AquaDrive landing page, brand mark, responsive navigation and reduced-motion-aware transitions.
+There are exactly two subscription packages, charged monthly:
+
+| Package | Monthly price | Entitlements |
+|---|---:|---|
+| Standard | KSh 1,500 | Dedicated workspace, customer bookings, vehicle check-in, wash queue, staff accounts and operating reports |
+| Professional | KSh 2,500 | Everything in Standard plus CCTV capture entitlement |
+
+The Professional package is the only package that includes CCTV capture. The platform administrator assigns or changes a car wash's package. A new registration is created as `pending_payment`; platform staff must verify payment and activate the subscription before the car wash can use protected operational APIs. The current activation action is administrative, not a verified payment callback.
+
+## Roles and boundaries
+
+- `platform_admin`: AquaDrive operator. Has no tenant ID. Can list all car washes, assign either package, activate/suspend subscriptions and archive a business.
+- `owner`: business owner, attached to exactly one car wash tenant.
+- `admin`: manager inside one car wash tenant.
+- `staff`: employee inside one car wash tenant.
+
+A car wash tenant is the data boundary. Branches, profiles, tenant services, bookings and subscription history reference that tenant. Tenant API operations use the authenticated profile's tenant ID. Platform APIs are restricted to the `platform_admin` role.
+
+Archiving a car wash is a soft-delete operation. It prevents normal access while retaining operational records for audit and recovery. It does not hard-delete customer or financial history.
 
 ## Stack
 
-- Frontend: React 19, Vite, React Router, Axios, Tailwind CSS 4, Lucide.
+- Frontend: React 19, Vite, React Router, Axios, Tailwind CSS 4 and Lucide.
 - API: Node.js 22+, Express 5.
-- Data and identity: Supabase PostgreSQL + Supabase Auth.
+- Identity and database: Supabase Auth and PostgreSQL.
 - API database access: Supabase REST API from the Express server.
 
-## Local setup
+## Supabase setup
 
-1. Create or use the Supabase project configured for this deployment.
-2. Run the SQL migrations in order:
-   - `supabase/migrations/202612270001_initial_schema.sql`
-   - `supabase/migrations/202612270002_aquadrive_multitenant.sql`
-3. Copy `server/.env.example` to `server/.env` and provide:
-   - `SUPABASE_URL`
-   - `SUPABASE_ANON_KEY`
-   - `SUPABASE_SERVICE_ROLE_KEY`
-   - `CLIENT_ORIGIN`
-   - Optional `DEFAULT_TENANT_SLUG` for a preselected public booking page.
-4. Keep the service-role key exclusively in server-side secrets. Never prefix it with `VITE_`, expose it to the browser, or commit it.
-5. Install and run the API:
+Apply migrations in order:
+
+1. `supabase/migrations/202612270001_initial_schema.sql`
+2. `supabase/migrations/202612270002_aquadrive_multitenant.sql`
+3. `supabase/migrations/202612270003_aquadrive_platform_subscriptions.sql`
+
+Set these values in the backend runtime environment (not in browser-exposed Vite variables):
+
+- `SUPABASE_URL`
+- `SUPABASE_ANON_KEY`
+- `SUPABASE_SERVICE_ROLE_KEY`
+- `CLIENT_ORIGIN`
+- Optional `PORT`
+
+Keep the service-role key exclusively on the server. Never commit it or expose it to the browser.
+
+## Bootstrap the AquaDrive platform administrator
+
+Set `PLATFORM_ADMIN_NAME`, `PLATFORM_ADMIN_EMAIL` and a unique `PLATFORM_ADMIN_PASSWORD` (at least 14 characters) in `server/.env`, then run:
+
+```bash
+cd server
+npm ci
+node createPlatformAdmin.js
+```
+
+This creates a Supabase Auth user and a `platform_admin` profile with `tenant_id = null`. Use a dedicated email; do not promote a car wash owner's account.
+
+## Run locally
+
+Backend:
 
 ```bash
 cd server
@@ -40,7 +71,7 @@ npm ci
 npm run dev
 ```
 
-6. In a second terminal, install and run the client:
+Frontend in another terminal:
 
 ```bash
 cd client
@@ -48,55 +79,50 @@ npm ci
 npm run dev
 ```
 
-Open `http://localhost:5173`. API health is at `http://localhost:5000/api/health`.
+Open `http://localhost:5173`. API health is `http://localhost:5000/api/health`.
 
-## Create a workspace
+## Register a car wash
 
-Use **Create your workspace** from the landing page or submit `POST /api/auth/workspaces` with:
+From the AquaDrive landing page, select **Get started**, enter the car wash and owner details, then select Standard or Professional. The API creates:
 
-```json
-{
-  "name": "Example Car Wash",
-  "ownerName": "Business Owner",
-  "email": "owner@example.com",
-  "phone": "+254700000000",
-  "password": "use-a-unique-password"
-}
-```
+- Supabase Auth owner identity and tenant-linked owner profile.
+- A tenant record with a unique booking slug and selected package.
+- A main branch.
+- A starter wash-service catalogue.
+- A pending subscription record (the platform administrator must activate after payment verification).
 
-The API creates a Supabase Auth user, tenant, main branch, default wash service catalogue and owner profile. It returns a session and the new workspace slug. The public booking page should use `/customer?tenant=<workspace-slug>`.
+After activation, the business team signs in. Public booking pages use `/customer?tenant=<workspace-slug>`.
 
-To provision an additional staff account, set `STAFF_NAME`, `STAFF_EMAIL`, `STAFF_PASSWORD` and `DEFAULT_TENANT_SLUG` in the server environment, then run `node createStaff.js` from the server directory.
+## Platform administration API
 
-## Tenant architecture
+All endpoints below require a valid platform administrator access token:
 
-- `tenants` is the business boundary.
-- `branches` belongs to one tenant; a composite foreign key prevents a booking branch from belonging to another tenant.
-- `profiles` is a Supabase Auth identity linked to one tenant and a workspace role (`owner`, `admin`, `staff`).
-- `tenant_services` stores a tenant's active service names, prices and durations.
-- `bookings` carries both `tenant_id` and `branch_id`.
-- Indexes support tenant-first filtering for role lookup, booking recency, branch schedules and queue status.
-- The Express authentication middleware verifies the Supabase access token and loads the profile's tenant membership.
-- Every protected booking read, check-in, update and delete includes the authenticated tenant ID in the database filter. Public booking resolves the requested active tenant slug before creating a record.
+- `GET /api/platform/overview` — car wash directory, package catalog and subscription summary.
+- `PATCH /api/platform/car-washes/:id/package` with `{"packageCode":"standard"}` or `{"packageCode":"professional"}`.
+- `PATCH /api/platform/car-washes/:id/status` with `{"status":"active"}`, `{"status":"suspended"}`, `{"status":"past_due"}` or `{"status":"cancelled"}`.
+- `POST /api/platform/car-washes/:id/archive` with `{"confirmName":"Exact Car Wash Name"}`.
 
-**Security note:** the API uses the Supabase service-role key server-side, which bypasses Row Level Security. Tenant isolation therefore depends on the server's mandatory tenant filters and authorization checks. Do not add an unscoped service-role query. RLS remains enabled and browser clients must not be given service-role credentials. Before production, add tenant-claim-aware RLS policies and automated cross-tenant isolation tests.
+The catalog is constrained to two package codes and prices in the database. The Professional plan sets `cctv_capture_enabled=true`; Standard sets it false. The frontend checks this entitlement before showing the CCTV capture workspace.
 
-## Booking lifecycle
+## Tenant operations
 
-`pending → arrived → in-progress → completed`
+- `profiles` maps each Supabase Auth identity to a tenant and role.
+- `branches` stores locations within a car wash.
+- `tenant_services` stores a tenant's active wash names, prices and durations.
+- `bookings` carries tenant and branch IDs.
+- Booking listing, check-in, updates and deletion are filtered by the authenticated tenant.
+- Public booking resolves an active tenant slug and uses that tenant's configured service price.
+- Protected tenant requests verify the subscription is active. Pending, suspended and cancelled businesses cannot use the protected operational API.
 
-Pending or arrived bookings may be cancelled. Completed and cancelled bookings are terminal. Payment status remains pending unless a trusted payment integration confirms settlement; AquaDrive does not claim that a booking is paid just because a wash is completed.
+## Important production gaps
 
-## Current limitations
+- **Payment processing is not integrated.** Do not treat manual activation as payment verification. Add M-Pesa STK Push, callback signature/validation, idempotent transaction records, reconciliation and automated renewals before production billing.
+- **CCTV hardware integration is not complete.** Professional currently grants the entitlement and gates the CCTV workspace. Actual camera/NVR connection, secure stream access, image storage/retention, camera health and automated number-plate recognition require a compatible hardware integration.
+- Supabase service-role calls bypass RLS. Current tenant isolation depends on API authorization and tenant filters. Add tenant-claim-aware RLS policies and automated cross-tenant isolation tests before production.
+- The platform administrator dashboard supports package assignment and subscription status control. Add audit logging for every administrative change.
+- Staff dashboard currently polls the API; Supabase Realtime subscriptions are not enabled.
+- Verify migrations, platform admin bootstrap, signup, payment activation, tenant A/B isolation, role access and backup/restore against the target Supabase project before launch.
 
-- M-Pesa payment collection and callback verification are not implemented.
-- CCTV check-in is a manual licence-plate workflow, not live camera capture or automatic number-plate recognition.
-- Staff dashboard refresh currently polls the API; Supabase Realtime subscriptions are not yet enabled.
-- The starter service catalogue is configurable per tenant in the database, but a full owner-facing service editor and branch management screens remain to be built.
-- The owner dashboard currently reports booking data; subscription billing, invoices, audit trails, branch-level analytics and SaaS platform administration are future modules.
-- Existing records are assigned to a single AquaDrive Workspace by the multitenant migration. Review that tenant assignment before opening the system to new businesses.
-- No live production Supabase connection can be confirmed from GitHub source inspection alone. Run both migrations and verify the API health endpoint and a full signup/booking/staff workflow against the target Supabase project.
+## Security
 
-## CI
-
-GitHub Actions currently checks backend syntax and builds the Vite client. Add integration tests against a disposable Supabase project, browser end-to-end tests, dependency scanning and deployment checks before production.
+Never put the Supabase service-role key in `VITE_*` variables. Use HTTPS in production, secure secret storage, strong unique administrator credentials, database backups, audit trails, rate limiting and tenant isolation tests.
