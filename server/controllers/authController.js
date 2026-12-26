@@ -29,7 +29,8 @@ exports.login = async (req, res) => {
     const session = await authRequest('token?grant_type=password', { method: 'POST', body: { email: email.trim().toLowerCase(), password } });
     const profile = await profileFor(session.user);
     if (!profile || !['platform_admin','owner','admin','staff'].includes(profile.role)) return res.status(403).json({ msg: 'This account is not authorised for AquaDrive access.' });
-    return res.json({ token: session.access_token, refreshToken: session.refresh_token, expiresIn: session.expires_in, user: publicUser(profile) });
+    const tenantRows = profile.tenant_id ? await dbRequest(`tenants?id=eq.${profile.tenant_id}&select=slug,package_code,subscription_status&limit=1`) : [];
+    return res.json({ token: session.access_token, refreshToken: session.refresh_token, expiresIn: session.expires_in, user: publicUser(profile), tenant: tenantRows[0] || null });
   } catch (error) {
     if (error.status === 400 || error.status === 401) return res.status(401).json({ msg: 'Invalid email or password.' });
     console.error('Staff login failed:', error.message);
