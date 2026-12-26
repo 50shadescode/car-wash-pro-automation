@@ -30,18 +30,18 @@ const AdminDashboard = () => {
 
   // 2. LIVE CALCULATIONS (Replacing static mock data)
   const totalRevenue = bookings
-    .filter(b => b.status === 'completed')
+    .filter(b => b.status === 'completed' && b.paymentStatus === 'paid')
     .reduce((sum, b) => sum + (b.totalPrice || 0), 0);
 
-  const activeWashes = bookings.filter(b => b.status === 'pending' || b.status === 'in-progress').length;
+  const activeWashes = bookings.filter(b => ['pending', 'arrived', 'in-progress'].includes(b.status)).length;
   
   const totalCustomers = new Set(bookings.map(b => b.email)).size;
 
   const stats = [
-    { label: "Total Revenue", value: `Ksh ${totalRevenue.toLocaleString()}`, change: "+12%", icon: <DollarSign className="text-blue-600" />, color: "bg-blue-50" },
+    { label: "Paid Revenue", value: `Ksh ${totalRevenue.toLocaleString()}`, change: "Verified payments", icon: <DollarSign className="text-blue-600" />, color: "bg-blue-50" },
     { label: "Active Washes", value: activeWashes.toString(), change: "In Queue", icon: <Clock className="text-emerald-600" />, color: "bg-emerald-50" },
     { label: "Unique Clients", value: totalCustomers.toString(), change: "+5%", icon: <Users className="text-purple-600" />, color: "bg-purple-50" },
-    { label: "Satisfaction", value: "98%", change: "High", icon: <TrendingUp className="text-amber-600" />, color: "bg-amber-50" },
+    { label: "Satisfaction", value: "—", change: "Not tracked", icon: <TrendingUp className="text-amber-600" />, color: "bg-amber-50" },
   ];
 
   // 3. Admin Actions (Delete)
