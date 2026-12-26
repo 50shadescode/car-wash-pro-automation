@@ -8,6 +8,7 @@ import AdminDashboard from './pages/AdminDashboard';
 import CCTVSimulator from './pages/CCTVSimulator';
 import LoginPage from './LoginPage';
 import SignupPage from './SignupPage';
+import PlatformDashboard from './pages/PlatformDashboard';
 
 function AquaDriveBrand() {
   return <Link to="/" className="flex items-center gap-2.5" aria-label="AquaDrive home">
@@ -24,7 +25,7 @@ function AppShell() {
     return () => { window.removeEventListener('storage', syncAuth); window.removeEventListener('auth-change', syncAuth); };
   }, []);
   const logout = () => {
-    ['token', 'refreshToken', 'role', 'userName', 'userEmail'].forEach(key => localStorage.removeItem(key));
+    ['token', 'refreshToken', 'role', 'userName', 'userEmail', 'tenantId', 'tenantSlug'].forEach(key => localStorage.removeItem(key));
     setUserRole('none'); window.dispatchEvent(new Event('auth-change')); navigate('/login', { replace: true });
   };
   return <div className="min-h-screen bg-slate-50 font-sans">
@@ -34,6 +35,7 @@ function AppShell() {
           {userRole === 'none' ? <><Link to="/customer" className="text-sm font-bold text-slate-600 hover:text-cyan-700">Book a wash</Link><Link to="/login" className="flex items-center gap-2 rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-cyan-700"><Lock size={15}/> Team login</Link></> : <>
             <Link to="/staff" className="hidden items-center gap-2 text-sm font-bold text-slate-600 md:flex"><LayoutDashboard size={16}/> Workstation</Link>
             <Link to="/simulator" className="hidden items-center gap-2 text-sm font-bold text-slate-600 md:flex"><Camera size={16}/> Check-in</Link>
+            {userRole === 'platform_admin' && <Link to="/platform" className="hidden items-center gap-2 text-sm font-bold text-cyan-700 md:flex"><ShieldCheck size={16}/> Platform</Link>}
             {['admin','owner'].includes(userRole) && <Link to="/admin" className="hidden items-center gap-2 text-sm font-bold text-cyan-700 md:flex"><ShieldCheck size={16}/> Management</Link>}
             <button onClick={logout} className="flex items-center gap-2 rounded-xl bg-slate-100 px-3 py-2.5 text-sm font-bold text-slate-600 transition hover:bg-red-50 hover:text-red-600"><LogOut size={16}/><span className="hidden sm:inline">Sign out</span></button>
           </>}
@@ -42,9 +44,10 @@ function AppShell() {
     </nav>
     <Routes>
       <Route path="/" element={<LandingPage/>}/>
-      <Route path="/login" element={userRole === 'none' ? <LoginPage onLoginSuccess={role => setUserRole(role)}/> : <Navigate to={['admin','owner'].includes(userRole) ? '/admin' : '/staff'} replace/>}/>
+      <Route path="/login" element={userRole === 'none' ? <LoginPage onLoginSuccess={role => setUserRole(role)}/> : <Navigate to={userRole === 'platform_admin' ? '/platform' : ['admin','owner'].includes(userRole) ? '/admin' : '/staff'} replace/>}/>
       <Route path="/customer" element={<CustomerPortal/>}/>
       <Route path="/signup" element={<SignupPage/>}/>
+      <Route path="/platform" element={userRole === "platform_admin" ? <PlatformDashboard/> : <Navigate to="/login" replace/>}/>
       <Route path="/staff" element={['staff','admin','owner'].includes(userRole) ? <StaffDashboard/> : <Navigate to="/login" replace/>}/>
       <Route path="/simulator" element={['staff','admin','owner'].includes(userRole) ? <CCTVSimulator/> : <Navigate to="/login" replace/>}/>
       <Route path="/admin" element={['admin','owner'].includes(userRole) ? <AdminDashboard/> : <Navigate to="/login" replace/>}/>
