@@ -24,6 +24,16 @@ async function resolveTenant(slug) {
   const branches = await dbRequest(`branches?tenant_id=eq.${tenants[0].id}&is_active=eq.true&select=id&order=created_at.asc&limit=1`);
   return branches.length ? { ...tenants[0], branchId: branches[0].id } : null;
 }
+router.get('/services', async (req,res) => {
+ try {
+  const slug=String(req.query.tenant||'').trim().toLowerCase();
+  if(!slug)return res.status(400).json({msg:'Car wash booking link is missing its tenant slug.'});
+  const tenants=await dbRequest(`tenants?slug=eq.${encodeURIComponent(slug)}&subscription_status=eq.active&deleted_at=is.null&select=id,name,slug&limit=1`);
+  if(!tenants.length)return res.status(404).json({msg:'This car wash is not currently accepting bookings.'});
+  const services=await dbRequest(`tenant_services?tenant_id=eq.${tenants[0].id}&is_active=eq.true&select=id,name,description,price_kes,duration_minutes,vehicle_types&order=sort_order.asc`);
+  return res.json({tenant:{name:tenants[0].name,slug:tenants[0].slug},services});
+ }catch(error){return handleDbError(res,error,'Unable to load this car wash service menu.');}
+});
 router.post('/', async (req, res) => {
   try {
     const { customerName, email, phone, vehicleType, licensePlate, service, date, time, tenantSlug } = req.body || {};
