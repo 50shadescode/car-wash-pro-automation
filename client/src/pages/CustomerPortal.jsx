@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import axios from 'axios';
+import api from '../api';
 import { Car, Truck, Bike, ChevronRight, ChevronLeft, CheckCircle, Star, Calendar, Clock, CreditCard, Smartphone, User, Mail, Hash } from 'lucide-react';
 
 const CustomerPortal = () => {
@@ -39,16 +39,16 @@ const CustomerPortal = () => {
 
   // Helper to check if current step is valid
   const isStepValid = () => {
-    if (step === 1) return bookingData.customerName && bookingData.licensePlate && bookingData.email && bookingData.phone;
+    if (step === 1) return bookingData.customerName.trim() && bookingData.licensePlate.trim() && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(bookingData.email) && /^(?:\\+?254|0)\\d{9}$/.test(bookingData.phone.replace(/[\\s-]/g, ''));
     if (step === 2) return bookingData.vehicleType;
     if (step === 3) return bookingData.service;
-    if (step === 4) return bookingData.date && bookingData.time;
+    if (step === 4) return bookingData.date >= new Date().toISOString().slice(0, 10) && bookingData.time;
     return true;
   };
 
   const handleFinalBooking = async () => {
     // Final check for licensePlate before sending to prevent Mongoose validation errors
-    if (!bookingData.licensePlate) {
+    if (!bookingData.licensePlate || !bookingData.customerName || !bookingData.email || !bookingData.phone || !bookingData.vehicleType || !bookingData.service || !bookingData.date || !bookingData.time) {
       alert("License Plate is missing. Please go back to Step 1.");
       setStep(1);
       return;
@@ -56,11 +56,11 @@ const CustomerPortal = () => {
 
     setIsProcessing(true);
     try {
-      await axios.post('http://localhost:5000/api/bookings', bookingData);
+      await api.post('/bookings', bookingData);
       
       setTimeout(() => {
         setIsProcessing(false);
-        alert("Booking Confirmed! Check your phone for the M-Pesa prompt.");
+        alert("Booking saved. Payment is pending; no M-Pesa payment has been collected.");
         window.location.href = "/"; 
       }, 1500);
     } catch (err) {
@@ -193,15 +193,15 @@ const CustomerPortal = () => {
 
             <div className="bg-blue-600 rounded-3xl shadow-xl p-8 text-white flex flex-col justify-between">
               <div>
-                <h2 className="text-xl font-bold mb-4 flex items-center gap-2"><Smartphone /> M-Pesa Checkout</h2>
-                <p className="text-blue-100 text-sm mb-6">Clicking the button below will trigger a secure STK push to <strong>{bookingData.phone || 'your phone'}</strong>.</p>
+                <h2 className="text-xl font-bold mb-4 flex items-center gap-2"><Smartphone /> Booking Confirmation</h2>
+                <p className="text-blue-100 text-sm mb-6">Payment integration is not connected yet. Your booking will be saved with payment pending. Contact the cashier to pay by M-Pesa. <strong>{bookingData.phone || 'your phone'}</strong>.</p>
               </div>
               <button 
                 onClick={handleFinalBooking} 
                 disabled={isProcessing || !bookingData.licensePlate} 
                 className="w-full bg-white text-blue-600 font-black py-5 rounded-2xl hover:bg-blue-50 transition-all shadow-xl active:scale-95 disabled:opacity-50"
               >
-                {isProcessing ? "Processing..." : `PAY KSH ${bookingData.totalPrice}`}
+                {isProcessing ? "Processing..." : `CONFIRM BOOKING · KSH ${bookingData.totalPrice}`}
               </button>
             </div>
           </div>
