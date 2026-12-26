@@ -23,7 +23,7 @@ export default function LoginPage({ onLoginSuccess }) {
       localStorage.setItem('userEmail', data.user.email);
       window.dispatchEvent(new Event('auth-change'));
       onLoginSuccess?.(data.user.role);
-      navigate(data.user.role === 'admin' ? '/admin' : '/staff', { replace: true });
+      navigate(['admin','owner'].includes(data.user.role) ? '/admin' : '/staff', { replace: true });
     } catch (err) {
       setError(err.response?.data?.msg || 'Unable to sign in. Check your connection and try again.');
     } finally {
