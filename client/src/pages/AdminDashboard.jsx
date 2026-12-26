@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import axios from 'axios';
+import api from '../api';
 import { 
   TrendingUp, Users, DollarSign, Clock, Settings, 
   Download, Search, Eye, Trash2, Loader2, AlertCircle 
@@ -15,9 +15,7 @@ const AdminDashboard = () => {
   const fetchAdminData = async () => {
     try {
       const token = localStorage.getItem('token');
-      const res = await axios.get('http://localhost:5000/api/bookings', {
-        headers: { Authorization: `Bearer ${token}` }
-      });
+      const res = await api.get('/bookings');
       setBookings(res.data);
       setLoading(false);
     } catch (err) {
@@ -51,9 +49,7 @@ const AdminDashboard = () => {
     if (window.confirm("Delete this booking record permanently?")) {
       try {
         const token = localStorage.getItem('token');
-        await axios.delete(`http://localhost:5000/api/bookings/${id}`, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
+        await api.delete(`/bookings/${id}`);
         setBookings(bookings.filter(b => b._id !== id));
       } catch (err) {
         alert("Failed to delete booking.");
