@@ -3,34 +3,26 @@ const bcrypt = require('bcryptjs');
 const User = require('./models/User');
 require('dotenv').config();
 
-const createStaff = async () => {
+async function createStaff() {
   try {
-    await mongoose.connect(process.env.MONGO_URI);
-    
-    // Check if staff already exists
-    const existingStaff = await User.findOne({ email: 'staff@carwash.com' });
-    if (existingStaff) {
-      console.log("Staff user already exists!");
-      process.exit();
+    const name = process.env.STAFF_NAME || 'CarWash Staff';
+    const email = (process.env.STAFF_EMAIL || '').trim().toLowerCase();
+    const password = process.env.STAFF_PASSWORD || '';
+    if (!process.env.MONGO_URI || !email || password.length < 10) {
+      throw new Error('Set MONGO_URI, STAFF_EMAIL and a unique STAFF_PASSWORD (at least 10 characters) in server/.env.');
     }
-
-    const salt = await bcrypt.genSalt(10);
-    const hashedPassword = await bcrypt.hash('Staff123!', salt);
-
-    const staff = new User({
-      name: 'John Staff',
-      email: 'staff@carwash.com',
-      password: hashedPassword,
-      role: 'staff' // <--- THIS IS THE KEY
-    });
-
-    await staff.save();
-    console.log("✅ Staff User Created: staff@carwash.com | Password: Staff123!");
-    process.exit();
-  } catch (err) {
-    console.error(err);
-    process.exit(1);
+    await mongoose.connect(process.env.MONGO_URI);
+    if (await User.findOne({ email })) {
+      console.log('A staff account with this email already exists. No changes made.');
+      return;
+    }
+    const user = await User.create({ name, email, password: await bcrypt.hash(password, 12), role: 'staff' });
+    console.log(`Staff account created: ${user.email}`);
+  } catch (error) {
+    console.error('Staff setup failed:', error.message);
+    process.exitCode = 1;
+  } finally {
+    await mongoose.disconnect().catch(() => {});
   }
-};
-
+}
 createStaff();
