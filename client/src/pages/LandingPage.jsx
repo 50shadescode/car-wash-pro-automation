@@ -37,7 +37,7 @@ export default function LandingPage() {
         <div className="hidden items-center gap-8 text-sm font-semibold text-slate-300 md:flex">
           <a href="#platform" className="transition hover:text-white">Platform</a><a href="#workflow" className="transition hover:text-white">How it works</a><Link to="/discover" className="transition hover:text-white">Find a car wash</Link><a href="#pricing" className="transition hover:text-white">Pricing</a><a href="#business" className="transition hover:text-white">For operators</a>
         </div>
-        <div className="flex items-center gap-3"><Link to="/login" className="hidden rounded-full px-4 py-2.5 text-sm font-bold text-white transition hover:bg-white/10 sm:block">Team sign in</Link><Link to="/signup" className="group inline-flex items-center gap-2 rounded-full bg-cyan-400 px-5 py-3 text-sm font-black text-slate-950 shadow-lg shadow-cyan-500/20 transition hover:-translate-y-0.5 hover:bg-cyan-300">Get started <ArrowUpRight size={16}/></Link></div>
+        <div className="flex items-center gap-3"><Link to="/login" className="hidden rounded-full px-4 py-2.5 text-sm font-bold text-white transition hover:bg-white/10 sm:block">Team sign in</Link><div className="flex items-center gap-2"><Link to="/discover" className="hidden rounded-full border border-cyan-300/30 px-4 py-2.5 text-sm font-bold text-cyan-100 transition hover:bg-cyan-300/10 sm:block">Find a wash</Link><Link to="/signup" className="group inline-flex items-center gap-2 rounded-full bg-cyan-400 px-5 py-3 text-sm font-black text-slate-950 shadow-lg shadow-cyan-500/20 transition hover:-translate-y-0.5 hover:bg-cyan-300">List your wash <ArrowUpRight size={16}/></Link></div></div>
       </nav>
     </header>
 
