@@ -46,7 +46,7 @@ exports.refresh = async (req, res) => {
     return res.json({ token: session.access_token, refreshToken: session.refresh_token, expiresIn: session.expires_in, user: publicUser(profile) });
   } catch { return res.status(401).json({ msg: 'Session expired. Please sign in again.' }); }
 };
-exports.me = async (req, res) => res.json({ user: publicUser(req.user) });
+exports.me = async (req, res) => res.json({ user: publicUser(req.user), entitlements: { packageCode: req.user.packageCode || null, cctvCaptureEnabled: !!req.user.cctvCaptureEnabled, subscriptionStatus: req.user.subscriptionStatus || null } });
 
 exports.createWorkspace = async (req, res) => {
   let authUserId;
