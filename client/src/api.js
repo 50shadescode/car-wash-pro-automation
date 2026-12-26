@@ -12,15 +12,44 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+let refreshPromise = null;
+const clearSession = () => {
+  ['token', 'refreshToken', 'role', 'userName', 'userEmail'].forEach(key => localStorage.removeItem(key));
+  window.dispatchEvent(new Event('auth-change'));
+};
+
 api.interceptors.response.use(
   response => response,
-  error => {
-    if (error.response?.status === 401 && localStorage.getItem('token')) {
-      localStorage.removeItem('token');
-      localStorage.removeItem('role');
-      localStorage.removeItem('userName');
-      localStorage.removeItem('userEmail');
-      window.dispatchEvent(new Event('auth-change'));
+  async error => {
+    const original = error.config;
+    if (error.response?.status === 401 && original && !original._retry &&
+        !original.url?.includes('/auth/login') && !original.url?.includes('/auth/refresh')) {
+      const refreshToken = localStorage.getItem('refreshToken');
+      if (refreshToken) {
+        original._retry = true;
+        try {
+          if (!refreshPromise) {
+            refreshPromise = axios.post(`${api.defaults.baseURL}/auth/refresh`, { refreshToken })
+              .then(({ data }) => {
+                localStorage.setItem('token', data.token);
+                localStorage.setItem('refreshToken', data.refreshToken);
+                localStorage.setItem('role', data.user.role);
+                localStorage.setItem('userName', data.user.name);
+                localStorage.setItem('userEmail', data.user.email);
+                return data.token;
+              })
+              .finally(() => { refreshPromise = null; });
+          }
+          const token = await refreshPromise;
+          original.headers = original.headers || {};
+          original.headers.Authorization = `Bearer ${token}`;
+          return api(original);
+        } catch (refreshError) {
+          clearSession();
+          return Promise.reject(refreshError);
+        }
+      }
+      clearSession();
     }
     return Promise.reject(error);
   }
