@@ -67,6 +67,16 @@ create table if not exists public.tenant_services (
   unique (tenant_id, name)
 );
 
+insert into public.tenant_services (tenant_id, name, description, price_kes, duration_minutes, sort_order)
+select t.id, s.name, s.description, s.price_kes, s.duration_minutes, s.sort_order
+from public.tenants t
+cross join (values
+  ('Basic Wash', 'Exterior pre-rinse, foam wash, wheel clean and streak-free dry.', 800, 25, 1),
+  ('Executive Wash', 'Exterior wash, cabin vacuum, dashboard wipe-down, glass and tyre finish.', 1500, 50, 2),
+  ('Full Detail', 'Deep interior and exterior refresh for cabin surfaces and vehicle finish.', 3000, 120, 3)
+) as s(name, description, price_kes, duration_minutes, sort_order)
+on conflict (tenant_id, name) do nothing;
+
 create index if not exists profiles_tenant_role_idx on public.profiles(tenant_id, role);
 create index if not exists bookings_tenant_created_idx on public.bookings(tenant_id, created_at desc);
 create index if not exists bookings_tenant_branch_date_idx on public.bookings(tenant_id, branch_id, booking_date, booking_time);
