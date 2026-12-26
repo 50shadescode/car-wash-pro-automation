@@ -1,0 +1,49 @@
+name: AquaDrive high-resolution page screenshots
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - name: Install frontend dependencies
+        working-directory: client
+        run: npm ci
+      - name: Install Playwright
+        working-directory: client
+        run: npm install --no-save playwright
+      - name: Install Chromium
+        working-directory: client
+        run: npx playwright install --with-deps chromium
+      - name: Build production frontend
+        working-directory: client
+        run: npm run build
+      - name: Start local preview server
+        working-directory: client
+        run: |
+          npm run preview -- --host 127.0.0.1 > /tmp/aquadrive-preview.log 2>&1 &
+          for i in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:4173/ >/dev/null; then exit 0; fi
+            sleep 2
+          done
+          cat /tmp/aquadrive-preview.log
+          exit 1
+      - name: Capture all main application pages
+        run: node scripts/capture-aquadrive.mjs
+        env:
+          BASE_URL: http://127.0.0.1:4173
+      - name: Upload high-resolution screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: aquadrive-high-resolution-page-screenshots
+          path: aquadrive-screenshots/
+          if-no-files-found: error
+          retention-days: 14
