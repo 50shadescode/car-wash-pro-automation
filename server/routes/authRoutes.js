@@ -5,7 +5,7 @@ const { authenticate, authorize } = require('../middleware/auth');
 
 const router = express.Router();
 
-router.post('/register', register);
+router.post('/register', authenticate, authorize('admin'), register);
 router.post('/login', login);
 router.get('/me', authenticate, me);
 router.get('/users', authenticate, authorize('admin'), async (req, res) => {
