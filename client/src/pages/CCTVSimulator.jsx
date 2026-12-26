@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import axios from 'axios';
+import api from '../api';
 import { Camera, Scan, CheckCircle2, AlertCircle, Loader2, User, ShieldCheck, Clock } from 'lucide-react';
 
 const CCTVSimulator = () => {
@@ -13,7 +13,7 @@ const CCTVSimulator = () => {
 
     setStatus("scanning");
     try {
-      const res = await axios.get(`http://localhost:5000/api/bookings/scan/${plate}`);
+      const res = await api.get(`/bookings/scan/${encodeURIComponent(plate)}`);
       
       // Simulate a small delay for "Processing" realism
       setTimeout(() => {
