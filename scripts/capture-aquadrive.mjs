@@ -27,7 +27,8 @@ async function capture(name,path,role='none'){
  const page=await context.newPage();
  await page.addInitScript(({role})=>{localStorage.setItem('role',role);localStorage.setItem('tenantSlug','aqua-shine');localStorage.setItem('tenantId','t-1');localStorage.setItem('userName',role==='platform_admin'?'AquaDrive Platform Admin':role==='staff'?'Alex Kamau':'Preview Owner');localStorage.setItem('userEmail','preview@aquadrive.co.ke');localStorage.setItem('token','preview-token');}, {role});
  await page.route('http://localhost:5000/api/**',mockApi);
- await page.goto(base+path,{waitUntil:'networkidle'});
+ await page.route(/https?:\\/\\/(www\\.)?(openstreetmap\\.org|google\\.com)\\/.*/,route=>route.abort());
+ await page.goto(base+path,{waitUntil:'domcontentloaded'});
  await page.waitForTimeout(900);
  await page.screenshot({path:out+'/'+name+'.png',fullPage:true,animations:'disabled'});
  await page.close();
