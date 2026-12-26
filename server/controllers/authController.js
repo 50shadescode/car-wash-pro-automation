@@ -63,6 +63,7 @@ exports.createWorkspace = async (req, res) => {
     authUserId = created.id;
     const tenants = await dbRequest('tenants', { method: 'POST', body: { name: name.trim(), slug, owner_email: email.trim().toLowerCase(), phone: typeof phone === 'string' ? phone.trim() : null, package_code: packageCode, subscription_status: 'pending_payment' } });
     tenantId = tenants[0].id;
+    await dbRequest('tenant_subscriptions', { method: 'POST', body: { tenant_id: tenantId, package_code: packageCode, status: 'pending', amount_kes: packageCode === 'professional' ? 2500 : 1500 } });
     const branches = await dbRequest('branches', { method: 'POST', body: { tenant_id: tenantId, name: 'Main Branch', code: 'MAIN' } });
     await dbRequest('tenant_services', { method: 'POST', body: [
       { tenant_id: tenantId, name: 'Basic Wash', description: 'Exterior pre-rinse, foam wash, wheel clean and streak-free dry.', price_kes: 800, duration_minutes: 25, sort_order: 1 },
