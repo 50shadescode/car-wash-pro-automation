@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import axios from 'axios';
+import api from '../api';
 import { 
   Play, CheckCircle, Clock, Plus, User, Car as CarIcon, 
   DollarSign, Loader2, X, Phone, Info 
@@ -30,9 +30,7 @@ const StaffDashboard = () => {
   const fetchBookings = useCallback(async (isAutoRefresh = false) => {
     try {
       const token = localStorage.getItem('token');
-      const res = await axios.get('http://localhost:5000/api/bookings', {
-        headers: { Authorization: `Bearer ${token}` }
-      });
+      const res = await api.get('/bookings');
       
       // Filter for jobs that are arrived, pending, or in-progress
       const queue = res.data.filter(job => job.status !== 'completed');
@@ -80,9 +78,7 @@ const StaffDashboard = () => {
     e.preventDefault();
     try {
       const token = localStorage.getItem('token');
-      await axios.post('http://localhost:5000/api/bookings', walkInData, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
+      await api.post('/bookings', walkInData);
       setShowWalkInModal(false);
       fetchBookings();
     } catch (err) {
@@ -95,13 +91,11 @@ const StaffDashboard = () => {
       const token = localStorage.getItem('token');
       const staffEmail = localStorage.getItem('userEmail');
 
-      await axios.put(`http://localhost:5000/api/bookings/${jobId}`, 
+      await api.put(`/bookings/${jobId}`, 
         { 
           status: newStatus,
           assignedTo: newStatus === 'completed' ? staffEmail : null 
-        },
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
+        });
       
       if (newStatus === 'in-progress') {
         setIsTiming(true);
