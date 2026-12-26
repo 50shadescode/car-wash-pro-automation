@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import api from '../api';
 import { Car, Truck, Bike, ChevronRight, ChevronLeft, CheckCircle, Star, Calendar, Clock, CreditCard, Smartphone, User, Mail, Hash } from 'lucide-react';
 
@@ -6,6 +6,10 @@ const CustomerPortal = () => {
   const tenantSlug = new URLSearchParams(window.location.search).get('tenant') || import.meta.env.VITE_DEFAULT_TENANT_SLUG || '';
   const [step, setStep] = useState(1);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [services, setServices] = useState([]);
+  const [businessName, setBusinessName] = useState('');
+  const [menuError, setMenuError] = useState('');
+  useEffect(() => { let alive = true; api.get('/bookings/services', { params: { tenant: tenantSlug } }).then(({data}) => { if(alive){setServices(data.services || []);setBusinessName(data.tenant?.name || '');} }).catch(err => { if(alive)setMenuError(err.response?.data?.msg || 'This car wash is not accepting bookings right now.'); }); return () => { alive = false; }; }, [tenantSlug]);
   const [bookingData, setBookingData] = useState({
     customerName: '',
     email: '',
@@ -26,29 +30,24 @@ const CustomerPortal = () => {
     { id: 'Motorbike', label: 'Motorbike', icon: <Bike className="w-8 h-8" /> },
   ];
 
-  const services = [
-    { id: 'Basic Wash', name: 'Basic Wash', price: 800, duration: '20 mins', features: ['Exterior Wash', 'Tire Shine'] },
-    { id: 'Executive Wash', name: 'Executive Wash', price: 1500, duration: '45 mins', features: ['Interior Vacuum', 'Fragrance'], bonus: 'FREE Engine Shine' },
-    { id: 'Full Detail', name: 'Full Detailing', price: 3000, duration: '90 mins', features: ['Seat Steaming', 'Deep Clean'], bonus: 'FREE Odor Eliminator' },
-  ];
 
-  const timeSlots = ["08:00 AM", "10:00 AM", "12:00 PM", "02:00 PM", "04:00 PM"];
 
   const handleServiceSelect = (service) => {
-    setBookingData({ ...bookingData, service: service.id, totalPrice: service.price });
+    setBookingData({ ...bookingData, service: service.name, totalPrice: service.price_kes });
   };
 
   // Helper to check if current step is valid
   const isStepValid = () => {
     if (step === 1) return bookingData.customerName.trim() && bookingData.licensePlate.trim() && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(bookingData.email) && /^(?:\+?254|0)\d{9}$/.test(bookingData.phone.replace(/[\s-]/g, ''));
     if (step === 2) return bookingData.vehicleType;
-    if (step === 3) return bookingData.service;
+    if (step === 3) return bookingData.service && services.some(s=>s.name===bookingData.service);
     if (step === 4) return bookingData.date >= new Date().toISOString().slice(0, 10) && bookingData.time;
     return true;
   };
 
   const handleFinalBooking = async () => {
     // Final check for licensePlate before sending to prevent Mongoose validation errors
+    if (!services.some(s=>s.name===bookingData.service)) { alert('This service is no longer available. Refresh the booking page.'); setStep(3); return; }
     if (!bookingData.licensePlate || !bookingData.customerName || !bookingData.email || !bookingData.phone || !bookingData.vehicleType || !bookingData.service || !bookingData.date || !bookingData.time) {
       alert("Please complete all booking details before confirming.");
       setStep(1);
@@ -142,17 +141,17 @@ const CustomerPortal = () => {
         {/* Step 3: Service Selection */}
         {step === 3 && (
           <div className="bg-white rounded-2xl shadow-sm p-6 border border-slate-100">
-            <h2 className="text-xl font-semibold mb-6">Choose a Service</h2>
+            <h2 className="text-xl font-semibold mb-2">Choose a Service</h2><p className="mb-6 text-sm text-slate-500">{businessName}</p>{menuError && <p role="alert" className="mb-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-800">{menuError}</p>}{!menuError && services.length===0 && <p className="text-sm text-slate-500">Loading the car wash service menu…</p>}
             <div className="grid grid-cols-1 gap-4">
               {services.map((service) => (
                 <div key={service.id} onClick={() => handleServiceSelect(service)}
                   className={`cursor-pointer p-5 rounded-2xl border-2 transition-all flex justify-between items-center ${bookingData.service === service.id ? 'border-blue-600 bg-blue-50' : 'border-slate-100 bg-white hover:border-blue-200'}`}>
                   <div>
                     <div className="flex items-center gap-3"><h3 className="font-bold text-slate-800">{service.name}</h3>
-                    {service.bonus && <span className="bg-emerald-100 text-emerald-700 text-[10px] font-bold px-2 py-1 rounded-full uppercase tracking-wider">{service.bonus}</span>}</div>
-                    <span className="text-slate-400 text-xs">{service.duration}</span>
+                    </div>
+                    <span className="text-slate-400 text-xs">{service.duration_minutes} minutes</span>
                   </div>
-                  <span className="text-2xl font-black text-blue-600">Ksh {service.price}</span>
+                  <span className="text-2xl font-black text-blue-600">KSh {service.price_kes}</span>
                 </div>
               ))}
             </div>
@@ -164,12 +163,7 @@ const CustomerPortal = () => {
           <div className="bg-white rounded-2xl shadow-sm p-6 border border-slate-100">
             <h2 className="text-xl font-semibold mb-6">Pick Date & Time</h2>
             <input type="date" min={new Date().toISOString().slice(0, 10)} className="w-full p-4 rounded-xl border border-slate-200 mb-6 font-bold" value={bookingData.date} onChange={(e) => setBookingData({...bookingData, date: e.target.value})} />
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-              {timeSlots.map((slot) => (
-                <button key={slot} onClick={() => setBookingData({...bookingData, time: slot})}
-                  className={`p-3 rounded-xl border-2 font-bold transition-all ${bookingData.time === slot ? 'bg-blue-600 border-blue-600 text-white shadow-lg' : 'border-slate-100 text-slate-600'}`}>{slot}</button>
-              ))}
-            </div>
+            <label className="block text-sm font-bold text-slate-600">Choose an appointment time<input type="time" step="3600" className="mt-2 w-full rounded-xl border border-slate-200 p-4 font-bold" value={bookingData.time24 || ''} onChange={e=>{const v=e.target.value;if(!v){setBookingData({...bookingData,time:'',time24:''});return;}const [h,m]=v.split(':').map(Number);const suffix=h>=12?'PM':'AM';const hour=h%12||12;setBookingData({...bookingData,time:String(hour).padStart(2,'0')+':00 '+suffix,time24:v});}}/></label>
           </div>
         )}
 
