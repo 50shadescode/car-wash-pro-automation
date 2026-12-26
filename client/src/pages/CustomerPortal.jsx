@@ -17,7 +17,7 @@ const CustomerPortal = () => {
     time: ''
   });
 
-  const steps = ["Details", "Vehicle", "Service", "Time", "Payment"];
+  const steps = ["Details", "Vehicle", "Service", "Time", "Review"];
 
   const vehicleTypes = [
     { id: 'Sedan', label: 'Sedan', icon: <Car className="w-8 h-8" /> },
@@ -49,7 +49,7 @@ const CustomerPortal = () => {
   const handleFinalBooking = async () => {
     // Final check for licensePlate before sending to prevent Mongoose validation errors
     if (!bookingData.licensePlate || !bookingData.customerName || !bookingData.email || !bookingData.phone || !bookingData.vehicleType || !bookingData.service || !bookingData.date || !bookingData.time) {
-      alert("License Plate is missing. Please go back to Step 1.");
+      alert("Please complete all booking details before confirming.");
       setStep(1);
       return;
     }
@@ -115,7 +115,7 @@ const CustomerPortal = () => {
                   value={bookingData.email} onChange={(e) => setBookingData({...bookingData, email: e.target.value})} />
               </div>
               <div className="space-y-2">
-                <label className="text-xs font-black uppercase text-slate-400">Phone (M-Pesa)</label>
+                <label className="text-xs font-black uppercase text-slate-400">Phone Number</label>
                 <input type="tel" placeholder="0712..." className="w-full p-4 rounded-xl bg-slate-50 border border-slate-100 outline-blue-600"
                   value={bookingData.phone} onChange={(e) => setBookingData({...bookingData, phone: e.target.value})} />
               </div>
@@ -162,7 +162,7 @@ const CustomerPortal = () => {
         {step === 4 && (
           <div className="bg-white rounded-2xl shadow-sm p-6 border border-slate-100">
             <h2 className="text-xl font-semibold mb-6">Pick Date & Time</h2>
-            <input type="date" className="w-full p-4 rounded-xl border border-slate-200 mb-6 font-bold" value={bookingData.date} onChange={(e) => setBookingData({...bookingData, date: e.target.value})} />
+            <input type="date" min={new Date().toISOString().slice(0, 10)} className="w-full p-4 rounded-xl border border-slate-200 mb-6 font-bold" value={bookingData.date} onChange={(e) => setBookingData({...bookingData, date: e.target.value})} />
             <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
               {timeSlots.map((slot) => (
                 <button key={slot} onClick={() => setBookingData({...bookingData, time: slot})}
@@ -194,7 +194,7 @@ const CustomerPortal = () => {
             <div className="bg-blue-600 rounded-3xl shadow-xl p-8 text-white flex flex-col justify-between">
               <div>
                 <h2 className="text-xl font-bold mb-4 flex items-center gap-2"><Smartphone /> Booking Confirmation</h2>
-                <p className="text-blue-100 text-sm mb-6">Payment integration is not connected yet. Your booking will be saved with payment pending. Contact the cashier to pay by M-Pesa. <strong>{bookingData.phone || 'your phone'}</strong>.</p>
+                <p className="text-blue-100 text-sm mb-6">Your booking will be saved with payment pending. Payment is not collected online yet; please pay at the cashier.</p>
               </div>
               <button 
                 onClick={handleFinalBooking} 
