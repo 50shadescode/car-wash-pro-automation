@@ -37,7 +37,9 @@ Apply migrations in order:
 
 1. `supabase/migrations/202612270001_initial_schema.sql`
 2. `supabase/migrations/202612270002_aquadrive_multitenant.sql`
-3. `supabase/migrations/202612270003_aquadrive_platform_subscriptions.sql`\n4. `supabase/migrations/202612270004_public_car_wash_discovery.sql`
+3. `supabase/migrations/202612270003_aquadrive_platform_subscriptions.sql`
+4. `supabase/migrations/202612270004_public_car_wash_discovery.sql`
+5. `supabase/migrations/202612270005_ai_cctv_smart_checkin.sql`
 
 Set these values in the backend runtime environment (not in browser-exposed Vite variables):
 
@@ -114,10 +116,23 @@ The catalog is constrained to two package codes and prices in the database. The 
 - Public booking resolves an active tenant slug and uses that tenant's configured service price.
 - Protected tenant requests verify the subscription is active. Pending, suspended and cancelled businesses cannot use the protected operational API.
 
+## CCTV smart check-in API
+
+The Professional-only owner workspace is available at `/simulator` (also linked as **Check-in**). Apply migration `202612270005_ai_cctv_smart_checkin.sql` before using it.
+
+- `GET /api/cctv/overview` — tenant-scoped cameras, recent detections, pending walk-in intakes and active services.
+- `POST /api/cctv/cameras` — owner/admin registers a camera; the returned device token is shown once and only its SHA-256 hash is stored.
+- `PATCH /api/cctv/cameras/:id` — owner/admin enables or disables a camera.
+- `POST /api/cctv/ingest/:cameraId` — camera edge agent sends `{ "plate": "KDA 123A", "confidence": 0.98, "capturedAt": "2026-12-27T08:30:00Z" }` with the `x-camera-token` header.
+- `POST /api/cctv/intakes/:id/complete` — staff completes customer and wash details; AquaDrive creates an arrived booking in that tenant's wash queue.
+- `POST /api/cctv/test-detection` — authenticated development-only simulation for testing the workflow without hardware.
+
+Plate reads below 82% confidence are sent to manual review. Booking matching is restricted to the camera's tenant, branch, plate, current Nairobi date and pending status. Camera video and RTSP credentials stay on-site; the API receives plate metadata only.
+
 ## Important production gaps
 
 - **Payment processing is not integrated.** Do not treat manual activation as payment verification. Add M-Pesa STK Push, callback signature/validation, idempotent transaction records, reconciliation and automated renewals before production billing.
-- **CCTV hardware integration is not complete.** Professional currently grants the entitlement and gates the CCTV workspace. Actual camera/NVR connection, secure stream access, image storage/retention, camera health and automated number-plate recognition require a compatible hardware integration.
+- **CCTV smart check-in foundation:** Professional workspaces can register cameras, issue one-time device tokens, receive plate reads from a trusted on-premise edge agent, match same-day bookings and create provisional walk-in records for staff completion. The camera/NVR edge agent and ANPR model still need to be deployed at each site; never expose RTSP credentials or camera tokens in browser code.
 - Supabase service-role calls bypass RLS. Current tenant isolation depends on API authorization and tenant filters. Add tenant-claim-aware RLS policies and automated cross-tenant isolation tests before production.
 - The platform administrator dashboard supports package assignment and subscription status control. Add audit logging for every administrative change.
 - Staff dashboard currently polls the API; Supabase Realtime subscriptions are not enabled.

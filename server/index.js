@@ -6,6 +6,7 @@ const authRoutes = require('./routes/authRoutes');
 const bookingRoutes = require('./routes/bookingRoutes');
 const platformRoutes = require('./routes/platformRoutes');
 const discoveryRoutes = require('./routes/discoveryRoutes');
+const cctvRoutes = require('./routes/cctvRoutes');
 const app = express();
 app.disable('x-powered-by');
 app.use((req,res,next) => {
@@ -27,6 +28,7 @@ app.use('/api/auth',authRoutes);
 app.use('/api/bookings',bookingRoutes);
 app.use('/api/platform',platformRoutes);
 app.use('/api/discovery',discoveryRoutes);
+app.use('/api/cctv',cctvRoutes);
 app.get('/api/health',async(req,res)=>{
   try { assertSupabaseConfig(); await dbRequest('bookings?select=id&limit=1'); return res.json({status:'ok',database:'supabase-connected'}); }
   catch(error) { return res.status(503).json({status:'error',database:'supabase-unavailable',message:error.message}); }
