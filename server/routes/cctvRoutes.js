@@ -36,7 +36,7 @@ async function recordDetection({camera,plate,confidence,capturedAt}) {
     return {status:201,body:{msg:'Plate read saved for manual review.',detection:serializeDetection(rows[0]),matched:false}};
   }
 
-  const bookings = await dbRequest(`bookings?tenant_id=eq.${tenantId}&license_plate=eq.${encodeURIComponent(cleanPlate)}&booking_date=eq.${day}&status=eq.pending&select=*&order=created_at.asc&limit=1`);
+  const bookings = await dbRequest(`bookings?tenant_id=eq.${tenantId}&branch_id=eq.${camera.branch_id}&license_plate=eq.${encodeURIComponent(cleanPlate)}&booking_date=eq.${day}&status=eq.pending&select=*&order=created_at.asc&limit=1`);
   if (bookings.length) {
     const matched = bookings[0];
     const updated = await dbRequest(`bookings?id=eq.${matched.id}&tenant_id=eq.${tenantId}&status=eq.pending`,{method:'PATCH',body:{status:'arrived'}});
