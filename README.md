@@ -38,6 +38,7 @@ Apply migrations in order:
 1. `supabase/migrations/202612270001_initial_schema.sql`
 2. `supabase/migrations/202612270002_aquadrive_multitenant.sql`
 3. `supabase/migrations/202612270003_aquadrive_platform_subscriptions.sql`\n4. `supabase/migrations/202612270004_public_car_wash_discovery.sql`
+5. `supabase/migrations/202612270005_ai_cctv_smart_checkin.sql`
 
 Set these values in the backend runtime environment (not in browser-exposed Vite variables):
 
@@ -117,7 +118,7 @@ The catalog is constrained to two package codes and prices in the database. The 
 ## Important production gaps
 
 - **Payment processing is not integrated.** Do not treat manual activation as payment verification. Add M-Pesa STK Push, callback signature/validation, idempotent transaction records, reconciliation and automated renewals before production billing.
-- **CCTV hardware integration is not complete.** Professional currently grants the entitlement and gates the CCTV workspace. Actual camera/NVR connection, secure stream access, image storage/retention, camera health and automated number-plate recognition require a compatible hardware integration.
+- **CCTV smart check-in foundation:** Professional workspaces can register cameras, issue one-time device tokens, receive plate reads from a trusted on-premise edge agent, match same-day bookings and create provisional walk-in records for staff completion. The camera/NVR edge agent and ANPR model still need to be deployed at each site; never expose RTSP credentials or camera tokens in browser code.
 - Supabase service-role calls bypass RLS. Current tenant isolation depends on API authorization and tenant filters. Add tenant-claim-aware RLS policies and automated cross-tenant isolation tests before production.
 - The platform administrator dashboard supports package assignment and subscription status control. Add audit logging for every administrative change.
 - Staff dashboard currently polls the API; Supabase Realtime subscriptions are not enabled.
