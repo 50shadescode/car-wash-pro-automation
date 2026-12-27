@@ -37,7 +37,8 @@ Apply migrations in order:
 
 1. `supabase/migrations/202612270001_initial_schema.sql`
 2. `supabase/migrations/202612270002_aquadrive_multitenant.sql`
-3. `supabase/migrations/202612270003_aquadrive_platform_subscriptions.sql`\n4. `supabase/migrations/202612270004_public_car_wash_discovery.sql`
+3. `supabase/migrations/202612270003_aquadrive_platform_subscriptions.sql`
+4. `supabase/migrations/202612270004_public_car_wash_discovery.sql`
 5. `supabase/migrations/202612270005_ai_cctv_smart_checkin.sql`
 
 Set these values in the backend runtime environment (not in browser-exposed Vite variables):
