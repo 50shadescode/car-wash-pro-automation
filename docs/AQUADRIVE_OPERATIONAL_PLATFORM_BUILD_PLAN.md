@@ -30,13 +30,11 @@ AquaDrive is a Kenyan car-wash operating platform that records every vehicle vis
 
 Keep Supabase/PostgreSQL as the cloud system of record and the existing React/Express application as the cloud web platform. Add an on-premise Windows node with SQLite and a durable outbox in phase 3. A camera edge agent should communicate with that local node over a documented authenticated API; the local node synchronizes signed/identified events to the cloud. Do not expose camera RTSP credentials or service-role secrets to browsers.
 
-## Offline deployment decision still required
+## Confirmed offline deployment topology
 
-Choose the deployment topology before phase 3:
-- **Single-computer site:** one Windows PC hosts the local API, database and employee interface.
-- **Local-network site (recommended):** one Windows PC acts as the local server; other PCs/tablets connect over the car wash LAN.
+**One Windows PC is the local server; employee computers/tablets and the camera edge adapter connect over the car wash LAN.** The server hosts the local API, SQLite database and durable outbox. Client devices use the server's reserved LAN address. The server later synchronizes events to Supabase when internet connectivity returns.
 
-This choice does not block phases 1 and 2. It affects local networking, installer, device enrollment and sync operations.
+The first local-node scaffold is in `local-node/`. It includes SQLite persistence, an authenticated LAN API, stable event-ID idempotency, a durable sync outbox and append-only local audit records. Cloud synchronization, user/device enrollment, Windows service installation and secure LAN TLS remain subsequent work.
 
 ## Phase 1 database changes
 
