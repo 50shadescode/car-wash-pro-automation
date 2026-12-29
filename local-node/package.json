@@ -1,0 +1,10 @@
+{
+  "name": "aquadrive-local-node",
+  "version": "0.1.0",
+  "private": true,
+  "description": "On-premise LAN server and durable event store for AquaDrive car washes",
+  "main": "src/server.js",
+  "scripts": { "start": "node src/server.js", "dev": "node --watch src/server.js" },
+  "engines": { "node": ">=22.12.0" },
+  "dependencies": { "better-sqlite3": "^11.8.1", "express": "^5.1.0", "helmet": "^8.1.0" }
+}
