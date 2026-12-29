@@ -35,6 +35,7 @@ app.post('/api/vehicle-visits', (req, res) => {
   const capturedAt = body.entryDetectedAt && !Number.isNaN(Date.parse(body.entryDetectedAt))
     ? new Date(body.entryDetectedAt).toISOString() : new Date().toISOString();
 
+  if (typeof body.eventId !== 'string' || body.eventId.trim().length < 12) return res.status(400).json({ error: 'A stable eventId of at least 12 characters is required for safe retries.' });
   if (typeof body.branchId !== 'string' || !body.branchId.trim()) return res.status(400).json({ error: 'branchId is required.' });
   if (!['camera','manual','booking'].includes(source)) return res.status(400).json({ error: 'Invalid source.' });
   if (body.vehicleClass && !allowedClasses.includes(body.vehicleClass)) return res.status(400).json({ error: 'Invalid vehicleClass.' });
@@ -42,7 +43,7 @@ app.post('/api/vehicle-visits', (req, res) => {
 
   const visit = {
     id: crypto.randomUUID(),
-    event_id: typeof body.eventId === 'string' && body.eventId.length >= 12 ? body.eventId : crypto.randomUUID(),
+    event_id: body.eventId.trim(),
     branch_id: body.branchId.trim(),
     camera_id: body.cameraId || null,
     booking_id: body.bookingId || null,
