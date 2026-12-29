@@ -49,7 +49,7 @@ Example arrival:
 }
 ```
 
-A local transaction writes the visit, audit event and durable sync-outbox row together. Replaying the same `eventId` is idempotent. Database triggers reject deletion of visits and mutation/deletion of local audit events.
+A stable `eventId` (minimum 12 characters) is required. A local transaction writes the visit, audit event and durable sync-outbox row together. Replaying the same `eventId` is idempotent. Database triggers reject deletion of visits and mutation/deletion of local audit events.
 
 ## Current limitations — not production-ready yet
 
