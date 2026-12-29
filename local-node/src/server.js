@@ -31,7 +31,7 @@ app.post('/api/vehicle-visits', (req, res) => {
   const body = req.body || {};
   const allowedClasses = ['saloon','suv','pickup','van','motorbike','truck','other','unknown'];
   const source = body.source || 'manual';
-  const plate = typeof body.plate === 'string' ? body.plate.toUpperCase().replace(/\\s+/g, ' ').trim() : null;
+  const plate = typeof body.plate === 'string' ? body.plate.toUpperCase().replace(/\s+/g, ' ').trim() : null;
   const capturedAt = body.entryDetectedAt && !Number.isNaN(Date.parse(body.entryDetectedAt))
     ? new Date(body.entryDetectedAt).toISOString() : new Date().toISOString();
 
